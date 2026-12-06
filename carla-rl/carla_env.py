@@ -6,7 +6,7 @@ Single synchronous CARLA world owner; do not run another world.tick() client con
 
 import bisect
 import math
-from collections import deque
+from collections import Counter, deque
 
 import carla
 import gymnasium as gym
@@ -22,8 +22,7 @@ from hero import find_hero
 ROUTE_SPACING = 2.0
 START_CLEARANCE = 10.0  # meters of non-junction road required at the start
 # Dense enough to show where a junction arc starts bending before the car
-# reaches it (with only 20/40 m, left turns looked straight until mid-junction);
-# 50 m so turns and lights ahead can be prepared for early.
+# reaches it; 50 m so turns and lights ahead can be prepared for early.
 LOOKAHEAD = (0.0, 5.0, 10.0, 15.0, 20.0, 30.0, 40.0, 50.0)
 LOOKAHEAD_STEP = 2.5  # walk step; must divide every LOOKAHEAD distance
 MAX_LANES = 6
@@ -36,6 +35,18 @@ LIGHT_WAIT_M = 30.0    # waiting at red/yellow this close to the line is free
 STOP_ZONE_M = 6.0      # a stop counts only within this distance of the line
 STOP_SPEED_KMH = 1.0   # "stopped" means below this speed
 STOP_WAIT_STEPS = 30   # after stopping at a sign, 3 s of free waiting
+YAW_RATE_MAX = 120.0      # deg/s, clip of the yaw-rate observation
+APPROACH_DECEL_MPS2 = 2.5  # a gentle stop: sets the speed allowed at each distance to a red
+APPROACH_PENALTY = 0.3     # per 10 Hz step and per m/s above that speed (~progress at 3 m/s)
+# Pedal: with no pedal (action 0) the car creeps forward on this much throttle,
+# like an automatic transmission; braking starts where throttle reaches 0.
+CREEP_THROTTLE = 0.25
+# Crossing within this long after a light turned red is not a violation: the
+# all-red interval (red_time = 1 s, see _shorten_light_cycles) keeps every
+# direction red that long, for cars that entered at the end of yellow.
+RED_GRACE_S = 1.0
+# Control distances and the line-crossing rule use the front bumper, which
+# is about half a car length ahead of the center the map lookups use.
 CONTROL_KINDS = ("red", "yellow", "green", "stop")
 # Traffic and pedestrians
 TM_PORT = 8000
@@ -45,9 +56,15 @@ QUEUE_GAP_M = 12.0        # waiting behind a moving car or person this close is 
 START_FREE_M = 8.0        # no vehicle or pedestrian this close to a start point
 START_REAR_FREE_M = 30.0  # nor a car this far behind it in its lane (it couldn't stop)
 SIDE_RANGE_M = 25.0       # side/rear sensors: this far ahead and behind
+# Side clearance (like parking/ultrasonic sensors): gap from each side of the
+# car to the nearest static obstacle (parked car, pole, sign) beside it.
+CLEARANCE_MAX_M = 3.0     # reported when nothing is closer
+CLEARANCE_AHEAD_M = 3.0   # also look this far past the front bumper
+CLEARANCE_BEHIND_M = 1.0  # and past the rear bumper
+SETTLE_TICKS = 5          # reset: ticks for the dropped car to settle
 LANE_PENALTY = 0.1        # per 10 Hz step, per meter off center and per rad of heading
 MIN_SPEED_KMH = 10.0  # below this, a per-step penalty growing as the car slows
-LOW_SPEED_PENALTY = 0.2  # per 20 Hz-step at standstill (x step_scale -> 0.4 at 10 Hz)
+LOW_SPEED_PENALTY = 0.4  # per 10 Hz step at standstill
 LANE_GAP_M = 0.06  # widest no-lane gap measured between adjacent lanes is ~5 cm
 MARKING_TYPES = {
     "NONE": 0, "Other": 1, "Broken": 2, "Solid": 3,
@@ -60,11 +77,13 @@ TURN_OPTIONS = (RoadOption.LEFT, RoadOption.RIGHT, RoadOption.STRAIGHT)
 
 class CarlaEnv(gym.Env):
     """Actions: [steering, combined throttle/brake], each in [-1, 1].
-    Longitudinal 0 means light throttle (0.25); coasting from -0.33,
-    braking below -0.6.
+    Longitudinal 0 means light throttle (CREEP_THROTTLE, like an automatic's
+    creep); throttle reaches 0 just below 0 (-0.33), and braking grows from
+    there to full at -1.
 
-    Observations (75 floats):
+    Observations (78 floats):
       speed_kmh, speed_limit_kmh (0 = unknown), previous_steer,
+      yaw_rate_dps (IMU-like, + turning right),
       next_maneuver_onehot(LEFT, RIGHT, STRAIGHT) (all 0 = no maneuver),
       distance_to_maneuver_m (100 = none/far), lanes_to_left, lanes_to_right,
       control_onehot(red, yellow, green, stop) (all 0 = none ahead),
@@ -72,9 +91,11 @@ class CarlaEnv(gym.Env):
       front_object_present, front_distance_m (40 = none), front_closing_speed_mps
           (nearest vehicle/pedestrian on the path ahead, parked cars included),
       lane_offset_m (+ right of center), lane_heading_deg (+ pointing right)
-          (own lane; 0 in junctions or off the lane),
+          (own lane; in junctions the path the virtual lines show; 0 off the lane),
       for [left lane, right lane, own lane behind]: [present, longitudinal_m,
           relative_speed_mps] of the nearest vehicle within 25 m (0 in junctions),
+      side_clearance_left_m, side_clearance_right_m (gap to the nearest
+          parked car/pole/sign beside the car; 3 = none, < 0 = touching),
       at d=0 for each side [left,right]: [line_y_vehicle_m, marking_type_code]
       for d in [5,10,15,20,30,40,50] and each side: [line_x_vehicle_m, line_y_vehicle_m,
           marking_type_code]
@@ -91,8 +112,7 @@ class CarlaEnv(gym.Env):
 
     def __init__(
         self,
-        vehicle_id=None,
-        max_steps=1500,                # 150 seconds at 10 Hz
+        max_steps=3000,                # 300 s at 10 Hz: a 600 m route plus red-light waits
         route_length=600.0,            # maximum path length, meters
         min_route_length=120.0,
         max_route_attempts=100,
@@ -101,6 +121,9 @@ class CarlaEnv(gym.Env):
         traffic_vehicles=0,            # autopilot cars (Traffic Manager)
         pedestrians=0,                 # AI walkers
         no_rendering=False,            # faster; nothing is drawn (no Live View)
+        traffic_rules=True,            # False: red lights/stop signs not enforced
+        light_red_max_s=20.0,          # cap on a light's red time; None = CARLA's
+        stop_signs=True,               # False: stop signs observed but not enforced
     ):
         super().__init__()
         self.client = carla.Client("127.0.0.1", 2000)
@@ -117,15 +140,19 @@ class CarlaEnv(gym.Env):
         # The env uses no camera, so drawing frames is only for people watching.
         settings.no_rendering_mode = bool(no_rendering)
         self.world.apply_settings(settings)
-        # Per-step time terms were tuned at 20 Hz; keep them per-second equal.
-        self.step_scale = float(fixed_delta_seconds) / 0.05
+        # Per-step time terms below are per 10 Hz step; scale them if the
+        # tick differs so they stay equal per second.
+        self.dt = float(fixed_delta_seconds)
+        self.step_scale = self.dt / 0.1
 
-        self.vehicle = (
-            find_hero(self.world) if vehicle_id is None
-            else self.world.get_actor(vehicle_id)
-        )
+        self.vehicle = find_hero(self.world)
         if self.vehicle is None:
             raise RuntimeError("Vehicle not found")
+        # Center -> front bumper (about 2.4 m for the Model 3), rear, half width
+        bb = self.vehicle.bounding_box
+        self._front_len = float(bb.location.x + bb.extent.x)
+        self._rear_len = float(bb.extent.x - bb.location.x)
+        self._half_width = float(bb.extent.y)
 
         self.map = self.world.get_map()
         self.spawn_points = self.map.get_spawn_points()
@@ -177,6 +204,9 @@ class CarlaEnv(gym.Env):
         self._latched_control = None  # last control passed before the junction
         self._stopped_sign = None     # landmark id of the stop sign stopped at
         self._stop_wait = 0
+        self._judged_control = None   # landmark id whose rule was already checked
+        self._diag = Counter()  # per-episode diagnostic counts (not reward)
+        self._red_info = None   # (light id, step it was first seen red, distance then)
         self.prev_lane_wp = None
         self.collided = False
         self.episode_start_frame = 0
@@ -186,12 +216,14 @@ class CarlaEnv(gym.Env):
         # 9 scalar/navigation/lane fields, 6 traffic-control fields, then lane lines: at d=0 only the
         # lateral offset and type (forward offset is always ~0), further
         # ahead forward + lateral offset and type.
-        low = ([0.0, 0.0, -1.0] + [0.0] * 3 + [0.0] + [0.0, 0.0]
+        low = ([0.0, 0.0, -1.0, -YAW_RATE_MAX] + [0.0] * 3 + [0.0] + [0.0, 0.0]
                + [0.0] * 4 + [0.0, 0.0] + [0.0, 0.0, -30.0]
-               + [-3.0, -90.0] + [0.0, -SIDE_RANGE_M, -30.0] * 3)
-        high = ([200.0, 200.0, 1.0] + [1.0] * 3 + [100.0] + [float(MAX_LANES)] * 2
+               + [-3.0, -90.0] + [0.0, -SIDE_RANGE_M, -30.0] * 3
+               + [-1.0, -1.0])
+        high = ([200.0, 200.0, 1.0, YAW_RATE_MAX] + [1.0] * 3 + [100.0] + [float(MAX_LANES)] * 2
                 + [1.0] * 4 + [100.0, 1.0] + [1.0, FRONT_RANGE_M, 30.0]
-                + [3.0, 90.0] + [1.0, SIDE_RANGE_M, 30.0] * 3)
+                + [3.0, 90.0] + [1.0, SIDE_RANGE_M, 30.0] * 3
+                + [CLEARANCE_MAX_M, CLEARANCE_MAX_M])
         for distance in LOOKAHEAD:
             for _side in ("left", "right"):
                 if distance == 0.0:
@@ -235,10 +267,22 @@ class CarlaEnv(gym.Env):
         invasion.listen(self._on_lane_invasion)
         self._sensors.append(invasion)
 
+        self.traffic_rules = bool(traffic_rules)
+        self.stop_signs = bool(stop_signs)
+        if light_red_max_s is not None:
+            self._shorten_light_cycles(float(light_red_max_s))
+        # Our own red-light timer: the client's TrafficLight.get_elapsed_time()
+        # stays 0 in synchronous mode, so record the tick each light turns red.
+        self._lights = list(self.world.get_actors().filter("traffic.traffic_light"))
+        self._sim_ticks = 0
+        self._red_since = {}  # light id -> tick it turned red (unknown if red at start)
+        self._light_was_red = {l.id: l.get_state() == carla.TrafficLightState.Red
+                               for l in self._lights}
         self.traffic_vehicles = int(traffic_vehicles)
         self.pedestrians = int(pedestrians)
         self._npcs, self._walkers, self._walker_ctrls = [], [], []
         self._parked = self._parked_vehicles()
+        self._obstacle_grid, self._obstacle_outlines = self._roadside_obstacles()
         self._remove_old_traffic()
         self.tm = None
         if self.traffic_vehicles or self.pedestrians:
@@ -550,14 +594,14 @@ class CarlaEnv(gym.Env):
         """
         ahead = {}
         if lane_wp.is_junction:
-            # Keep following the path chosen at the junction entry.
+            # Keep following the path chosen at the junction entry, sampled
+            # at exact distances from the car's projection onto it.
             if self._jpath:
-                loc = self.vehicle.get_location()
-                i0 = min(range(len(self._jpath)), key=lambda i: self._distance2d(
-                    self._jpath[i].transform.location, loc))
+                i, along, _, _ = self._path_projection(
+                    self._jpath, self.vehicle.get_location())
                 for distance in LOOKAHEAD:
-                    i = i0 + int(round(distance / LOOKAHEAD_STEP))
-                    ahead[distance] = self._jpath[i] if i < len(self._jpath) else None
+                    ahead[distance] = self._path_point(
+                        self._jpath, i * LOOKAHEAD_STEP + along + distance)
                 return ahead
             return self._route_ahead()
 
@@ -589,6 +633,57 @@ class CarlaEnv(gym.Env):
                     ahead[distance] = fallback[distance]
         return ahead
 
+    def _path_projection(self, path, loc):
+        """Project loc onto the polyline through path's waypoints:
+        (segment index i, meters along it from path[i], lateral offset m
+        (+ right), path yaw deg interpolated along the segment)."""
+        pts = [w.transform.location for w in path]
+        if len(pts) < 2:
+            w = path[0].transform
+            r = w.get_right_vector()
+            lateral = (loc.x - w.location.x) * r.x + (loc.y - w.location.y) * r.y
+            return 0, 0.0, lateral, w.rotation.yaw
+        best = None
+        for i in range(len(pts) - 1):
+            ax, ay, bx, by = pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y
+            dx, dy = bx - ax, by - ay
+            length2 = dx * dx + dy * dy
+            t = 0.0 if length2 < 1e-9 else min(1.0, (
+                (loc.x - ax) * dx + (loc.y - ay) * dy) / length2)
+            # Before the first point (just inside the junction) extend the
+            # first segment backwards, so "along" goes negative, not 0.
+            if i > 0 or t > 0.0 or length2 < 1e-9:
+                t = max(0.0, t)
+            px, py = ax + t * dx, ay + t * dy
+            d2 = (loc.x - px) ** 2 + (loc.y - py) ** 2
+            if best is None or d2 < best[0]:
+                best = (d2, i, t, px, py, dx, dy, length2)
+        _, i, t, px, py, dx, dy, length2 = best
+        length = math.sqrt(max(length2, 1e-9))
+        # Right of the direction (dx, dy) in CARLA's frame (+y right) is (-dy, dx)
+        lateral = ((loc.x - px) * -dy + (loc.y - py) * dx) / length
+        y0 = path[i].transform.rotation.yaw
+        y1 = path[i + 1].transform.rotation.yaw
+        yaw = y0 + t * ((y1 - y0 + 180.0) % 360.0 - 180.0)
+        return i, t * LOOKAHEAD_STEP, lateral, yaw
+
+    def _path_point(self, path, s):
+        """Waypoint s meters along path (its points are LOOKAHEAD_STEP apart),
+        or None past its end."""
+        if s < 0.0:
+            s = 0.0
+        k = int(s // LOOKAHEAD_STEP)
+        if k >= len(path):
+            return None
+        rem = s - k * LOOKAHEAD_STEP
+        if rem < 0.05 or k + 1 >= len(path):
+            return path[k] if rem < 0.05 else None
+        choices = path[k].next(rem)
+        if not choices:
+            return path[k]
+        target = path[k + 1].transform.location
+        return min(choices, key=lambda c: self._distance2d(c.transform.location, target))
+
     def _route_ahead(self):
         """Route waypoints at route_s + distance (fallback when no lane path)."""
         ahead = {}
@@ -603,14 +698,24 @@ class CarlaEnv(gym.Env):
 
         Tries the connectors of the car's own lane first, then same-direction
         neighbour lanes by distance; None if none reaches the route's exit.
+        Within a lane, the route's own connector goes first: several
+        connectors can reach the exit road (into different exit lanes).
         """
-        exit_key = None
+        exit_key = route_connector = None
         for i in range(self.route_segment_idx, len(self.route_segments) - 1):
             if self.route_segments[i]["junction"]:
                 exit_key = self.route_segments[i + 1]["key"]
+                route_connector = self.route_segments[i]["key"][0]
+                # Past the exit the path can reach the next junction; follow
+                # the route's roads there, not just the straightest branch.
+                route_ahead = {seg["key"] for seg in self.route_segments[i + 1:i + 8]}
                 break
         if exit_key is None:
             return None
+
+        def follow(wp, choices):
+            on_route = [c for c in choices if self._key(c) in route_ahead]
+            return min(on_route or choices, key=lambda c: self._yaw_change(wp, c))
         lanes, left, right = [entry], entry, entry
         for _ in range(MAX_LANES):
             left = left.get_left_lane() if left is not None else None
@@ -620,7 +725,9 @@ class CarlaEnv(gym.Env):
                         and other.lane_id * entry.lane_id > 0):
                     lanes.append(other)
         for lane in lanes:
-            for first in lane.next(LOOKAHEAD_STEP):
+            firsts = sorted(lane.next(LOOKAHEAD_STEP),
+                            key=lambda f: f.road_id != route_connector)
+            for first in firsts:
                 if not first.is_junction:
                     continue
                 path, wp = [first], first
@@ -628,16 +735,18 @@ class CarlaEnv(gym.Env):
                     nxt = wp.next(LOOKAHEAD_STEP)
                     if not nxt:
                         break
-                    wp = min(nxt, key=lambda c: self._yaw_change(wp, c))
+                    wp = follow(wp, nxt)
                     path.append(wp)
                 if wp.is_junction or self._key(wp) != exit_key:
                     continue
                 # Continue along the exit road far enough for every LOOKAHEAD.
+                # Stop where no branch stays on the route (its next turn needs
+                # another lane): no line is better than a wrong one there.
                 while len(path) * LOOKAHEAD_STEP < 2 * LOOKAHEAD[-1]:
                     nxt = wp.next(LOOKAHEAD_STEP)
-                    if not nxt:
+                    if not nxt or not any(self._key(c) in route_ahead for c in nxt):
                         break
-                    wp = min(nxt, key=lambda c: self._yaw_change(wp, c))
+                    wp = follow(wp, nxt)
                     path.append(wp)
                 return path
         return None
@@ -702,20 +811,33 @@ class CarlaEnv(gym.Env):
         """
         if lane_wp is None or lane_wp.is_junction:
             return None
+        # wp/s: last point before the junction and its distance along the lane
         wp, s, junction_id = lane_wp, 0.0, None
         while s < CONTROL_VIEW_M:
             choices = wp.next(LOOKAHEAD_STEP)
             if not choices:
                 return None
-            wp = min(choices, key=lambda c: self._yaw_change(wp, c))
-            s += LOOKAHEAD_STEP
-            if wp.is_junction:
-                junction_id = wp.get_junction().id
+            nxt = min(choices, key=lambda c: self._yaw_change(wp, c))
+            if nxt.is_junction:
+                junction_id = nxt.get_junction().id
                 break
+            wp, s = nxt, s + LOOKAHEAD_STEP
         if junction_id is None:
             return None
+        search_m = s + LOOKAHEAD_STEP + 5.0  # 5 m past the first junction point
+        # The entry lies within the last LOOKAHEAD_STEP; halve the step to
+        # find it to ~0.16 m.
+        step = LOOKAHEAD_STEP
+        for _ in range(4):
+            step /= 2.0
+            choices = wp.next(step)
+            if not choices:
+                break
+            nxt = min(choices, key=lambda c: self._yaw_change(wp, c))
+            if not nxt.is_junction:
+                wp, s = nxt, s + step
         nearest = None
-        for lm in lane_wp.get_landmarks(s + 5.0, False):
+        for lm in lane_wp.get_landmarks(search_m, False):
             if lm.type not in (LIGHT_TYPE, STOP_TYPE):
                 continue
             lm_wp = lm.waypoint
@@ -725,7 +847,9 @@ class CarlaEnv(gym.Env):
                 nearest = lm
         if nearest is None:
             return None
-        distance = s - LOOKAHEAD_STEP  # last non-junction point = stop line
+        # Last non-junction point = stop line; measured from the front
+        # bumper, so it goes negative once the nose is past the line.
+        distance = s - self._front_len
         if nearest.type == STOP_TYPE:
             return ("stop", distance, nearest.id, None)
         if nearest.id not in self._light_cache:
@@ -746,6 +870,99 @@ class CarlaEnv(gym.Env):
         onehot[CONTROL_KINDS.index(kind)] = 1.0
         stopped = float(kind == "stop" and self._stopped_sign == landmark_id)
         return onehot + [min(distance, 100.0), stopped]
+
+    def _tick(self):
+        """world.tick() that also notes when each traffic light turns red."""
+        frame = self.world.tick()
+        self._sim_ticks += 1
+        for light in self._lights:
+            red = light.get_state() == carla.TrafficLightState.Red
+            if red and not self._light_was_red.get(light.id, False):
+                self._red_since[light.id] = self._sim_ticks
+            self._light_was_red[light.id] = red
+        return frame
+
+    def _shorten_light_cycles(self, red_max_s):
+        """Set every light group's timing so no light stays red longer than
+        red_max_s. A light is red while the others in its group are green or
+        yellow (CARLA default 10 s green + 3 s yellow: ~28 s red in a group
+        of 3, ~41 s in one of 4), so green is shortened per group size."""
+        yellow, all_red = 2.0, 1.0
+        seen = set()
+        for light in self.world.get_actors().filter("traffic.traffic_light"):
+            group = light.get_group_traffic_lights() or [light]
+            key = tuple(sorted(l.id for l in group))
+            if key in seen:
+                continue
+            seen.add(key)
+            others = max(1, len(group) - 1)
+            green = min(10.0, (red_max_s - all_red) / others - yellow)
+            for l in group:
+                l.set_green_time(green)
+                l.set_yellow_time(yellow)
+                l.set_red_time(all_red)
+
+    def _roadside_obstacles(self):
+        """Static things a car can hit next to driving lanes: parked
+        vehicles, poles, signs, traffic lights (map objects, not actors).
+        Returns ({grid cell: [index]}, [8x2 array of outline points]).
+        Objects that start above car height (lamp arms over the road) or
+        far from any driving lane are left out."""
+        names = ("Car", "Truck", "Bus", "Motorcycle", "Bicycle", "Vehicles",
+                 "Poles", "TrafficSigns", "TrafficLight")
+        labels = [getattr(carla.CityObjectLabel, n) for n in names
+                  if hasattr(carla.CityObjectLabel, n)]
+        seen, outlines, grid = set(), [], {}
+        for label in labels:
+            for obj in self.world.get_environment_objects(label):
+                if obj.id in seen:
+                    continue
+                seen.add(obj.id)
+                bb = obj.bounding_box
+                c, e = bb.location, bb.extent
+                wp = self.map.get_waypoint(c, project_to_road=True,
+                                           lane_type=carla.LaneType.Driving)
+                if wp is None:
+                    continue
+                road = wp.transform.location
+                if c.z - e.z > road.z + 1.5:  # overhead (lamp arm, sign gantry)
+                    continue
+                if self._distance2d(c, road) > wp.lane_width / 2 + max(e.x, e.y) + 1.5:
+                    continue
+                yaw = math.radians(bb.rotation.yaw)
+                fx, fy = math.cos(yaw), math.sin(yaw)
+                pts = []
+                for u, v in ((1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1)):
+                    lx, ly = u * e.x, v * e.y
+                    pts.append((c.x + lx * fx - ly * fy, c.y + lx * fy + ly * fx))
+                grid.setdefault((int(c.x // 10), int(c.y // 10)), []).append(len(outlines))
+                outlines.append(np.asarray(pts, dtype=np.float64))
+        return grid, outlines
+
+    def _side_clearance(self, vehicle_tf):
+        """[left, right] gap (m) from the car's sides to the nearest roadside
+        obstacle beside it (from CLEARANCE_BEHIND_M behind the rear bumper
+        to CLEARANCE_AHEAD_M past the front one); CLEARANCE_MAX_M if none,
+        negative if overlapping."""
+        loc = vehicle_tf.location
+        cx, cy = int(loc.x // 10), int(loc.y // 10)
+        idx = [i for gx in (cx - 1, cx, cx + 1) for gy in (cy - 1, cy, cy + 1)
+               for i in self._obstacle_grid.get((gx, gy), ())]
+        if not idx:
+            return [CLEARANCE_MAX_M, CLEARANCE_MAX_M]
+        pts = np.concatenate([self._obstacle_outlines[i] for i in idx])
+        yaw = math.radians(vehicle_tf.rotation.yaw)
+        dx, dy = pts[:, 0] - loc.x, pts[:, 1] - loc.y
+        x = dx * math.cos(yaw) + dy * math.sin(yaw)
+        y = -dx * math.sin(yaw) + dy * math.cos(yaw)
+        beside = (x >= -self._rear_len - CLEARANCE_BEHIND_M) & (
+            x <= self._front_len + CLEARANCE_AHEAD_M)
+        out = []
+        for side in (y < 0.0, y >= 0.0):
+            sel = np.abs(y[beside & side])
+            gap = float(sel.min()) - self._half_width if sel.size else CLEARANCE_MAX_M
+            out.append(float(np.clip(gap, -1.0, CLEARANCE_MAX_M)))
+        return out
 
     def _parked_vehicles(self):
         """Locations of parked cars (map objects, not actors)."""
@@ -769,7 +986,7 @@ class CarlaEnv(gym.Env):
             elif (actor.type_id.startswith("vehicle.")
                   and actor.attributes.get("role_name") == "npc"):
                 actor.destroy()
-        self.world.tick()
+        self._tick()
 
     def _spawn_traffic(self):
         """Top up autopilot cars and AI pedestrians to the requested counts."""
@@ -820,7 +1037,7 @@ class CarlaEnv(gym.Env):
                 self._walker_ctrls.append(ctrl)
                 new_ctrls.append(ctrl)
                 need -= 1
-            self.world.tick()  # controllers need a tick before they start
+            self._tick()  # controllers need a tick before they start
             for ctrl in new_ctrls:
                 ctrl.start()
                 ctrl.go_to_location(self.world.get_random_location_from_navigation())
@@ -894,6 +1111,39 @@ class CarlaEnv(gym.Env):
         offset, heading = self._lane_offset(self.vehicle.get_transform(), lane_wp)
         return LANE_PENALTY * (abs(offset) + abs(math.radians(heading)))
 
+    def _path_offset(self, vehicle_tf):
+        """(lateral offset m, heading error deg) from the path through the
+        junction that the lane lines show (_jpath), or the route's own
+        points if there is none; (0, 0) without either."""
+        ref = self._jpath or self.route[max(0, self.route_idx - 5):self.route_idx + 15]
+        if not ref:
+            return 0.0, 0.0
+        # Projection onto the path segment (not the nearest point), the same
+        # one the junction lookahead uses, so heading isn't off by up to the
+        # turn over half a point spacing.
+        _, _, lateral, yaw = self._path_projection(ref, vehicle_tf.location)
+        offset = float(np.clip(lateral, -3.0, 3.0))
+        heading = float(np.clip((vehicle_tf.rotation.yaw - yaw + 180.0) % 360.0 - 180.0,
+                                -90.0, 90.0))
+        return offset, heading
+
+    def _offset_obs(self, vehicle_tf, lane_wp):
+        """Observed lane offset/heading: from the own lane outside junctions,
+        from the shown path inside them (it starts at the own lane, so the
+        values stay continuous at the entry instead of dropping to 0)."""
+        if lane_wp is not None and lane_wp.is_junction:
+            return self._path_offset(vehicle_tf)
+        return self._lane_offset(vehicle_tf, lane_wp)
+
+    def _path_cost(self, lane_wp):
+        """Inside a junction (where _lane_cost is 0): the same cost against
+        the path the lane lines show (see _path_offset), which the
+        observation's lane offset/heading also report there."""
+        if lane_wp is None or not lane_wp.is_junction:
+            return 0.0
+        offset, heading = self._path_offset(self.vehicle.get_transform())
+        return LANE_PENALTY * (abs(offset) + abs(math.radians(heading)))
+
     def _side_features(self, vehicle_tf, lane_wp):
         """Blind-spot / rear radar: nearest vehicle in the left lane, the right
         lane (ahead or behind) and behind in the own lane, within SIDE_RANGE_M.
@@ -951,17 +1201,23 @@ class CarlaEnv(gym.Env):
         valid = math.isfinite(raw_limit) and 1.0 <= raw_limit <= 200.0
         return speed, (raw_limit if valid else 0.0), valid
 
-    def _get_state(self, status):
+    def _perceive_ahead(self, wp):
+        """Lane ahead + front sensor for this tick; sets self._front."""
         tf = self.vehicle.get_transform()
+        ahead = self._lane_ahead(wp) if wp is not None else {}
+        return tf, ahead, self._front_features(tf, ahead)
+
+    def _get_state(self, status, perceived=None):
+        """perceived: this tick's _perceive_ahead() result if step() already
+        computed it (step needs the front sensor before the reward)."""
+        tf, ahead, front = perceived or self._perceive_ahead(status["waypoint"])
         speed, limit, _ = self._speed_and_limit()  # limit is 0 when unknown
         cmd, maneuver_dist, _ = self._next_maneuver()
         line_wp = status["waypoint"]
-        ahead = {}
         if line_wp is None:
             # Off the lane: no lines.
             all_lines = [[0.0] * 4 for _ in range(2 * len(LOOKAHEAD))]
         else:
-            ahead = self._lane_ahead(line_wp)
             all_lines = []
             for distance in LOOKAHEAD:
                 ahead_wp = ahead.get(distance)
@@ -974,13 +1230,16 @@ class CarlaEnv(gym.Env):
             # all_lines is ordered (d, side); the first two are at d=0.
             lines += [y, code] if i < 2 else [x, y, code]
         values = (
-            [speed, limit, self.prev_steer]
+            # Yaw rate: how fast the car is turning (a gyro would report it);
+            # a single observation can't show it otherwise, and turns need it.
+            [speed, limit, self.prev_steer, float(self.vehicle.get_angular_velocity().z)]
             + cmd + [maneuver_dist]
             + [float(lanes_left), float(lanes_right)]
             + self._control_features()
-            + self._front_features(tf, ahead)
-            + list(self._lane_offset(tf, status["waypoint"]))
+            + front
+            + list(self._offset_obs(tf, status["waypoint"]))
             + self._side_features(tf, status["waypoint"])
+            + self._side_clearance(tf)
             + lines
         )
         obs = np.asarray(values, dtype=np.float32)
@@ -1014,8 +1273,9 @@ class CarlaEnv(gym.Env):
 
         Mixed SolidBroken/BrokenSolid markings are direction-dependent, so
         `_is_forbidden_lane_change` handles them through OpenDRIVE permissions.
+        Returns the marking types of the forbidden crossings (empty = none).
         """
-        forbidden = False
+        forbidden = []
         while self._lane_events:
             frame, marking_types = self._lane_events.popleft()
             if frame < self.episode_start_frame:
@@ -1026,8 +1286,7 @@ class CarlaEnv(gym.Env):
                 continue
             if before.road_id != after.road_id:
                 continue
-            if "Solid" in marking_types or "SolidSolid" in marking_types:
-                forbidden = True
+            forbidden += [t for t in marking_types if t in ("Solid", "SolidSolid")]
         return forbidden
 
     def reset(self, seed=None, options=None):
@@ -1046,7 +1305,12 @@ class CarlaEnv(gym.Env):
             self.vehicle.set_target_velocity(carla.Vector3D())
             self.vehicle.set_target_angular_velocity(carla.Vector3D())
             self.vehicle.set_simulate_physics(True)
-            frame = self.world.tick()
+            # Spawn points are ~0.5 m up: let the car drop and settle before
+            # checking where it is. Checked right after one tick, it could
+            # still map to the route's road and then, settled, to an
+            # overlapping one (wrong_road at step 3).
+            for _ in range(SETTLE_TICKS):
+                frame = self._tick()
             status = self._check_route_status(self.vehicle.get_location())
             if status["on_route"]:
                 break
@@ -1063,6 +1327,8 @@ class CarlaEnv(gym.Env):
         self.prev_steer = 0.0
         self._maneuver_idx = 0
         self._episode_parts = {}
+        self._diag = Counter()
+        self._red_info = None
         # Discard notifications generated by moving/resetting the vehicle.
         self.episode_start_frame = frame + 1
         self.collided = False
@@ -1071,29 +1337,28 @@ class CarlaEnv(gym.Env):
         self._latched_control = None
         self._stopped_sign = None
         self._stop_wait = 0
+        self._judged_control = None
         self._jpath = None
         self._control = self._traffic_control(status["waypoint"])
         obs = self._get_state(status)
-        return obs, {
-            "route_length_m": self.route_total,
-            "start_road_id": self.route[0].road_id,
-            "goal_road_id": self.route[-1].road_id,
-        }
+        return obs, {}
 
     def step(self, action):
         steer = float(np.clip(action[0], -1.0, 1.0))
         longitudinal = float(np.clip(action[1], -1.0, 1.0))
-        # Zero-mean exploration should still roll forward; only a clearly
-        # negative command brakes, with a small coasting band in between.
-        throttle = float(np.clip(0.25 + 0.75 * longitudinal, 0.0, 1.0))
-        brake = float(np.clip((-longitudinal - 0.6) / 0.4, 0.0, 1.0))
+        # Like an automatic transmission: with no pedal (0) the car creeps
+        # forward, so random early actions still drive; braking starts where
+        # throttle reaches 0 (zero_at = -1/3 for a 0.25 creep).
+        zero_at = -CREEP_THROTTLE / (1.0 - CREEP_THROTTLE)
+        throttle = float(np.clip(CREEP_THROTTLE + (1.0 - CREEP_THROTTLE) * longitudinal, 0.0, 1.0))
+        brake = float(np.clip((zero_at - longitudinal) / (1.0 + zero_at), 0.0, 1.0))
 
         before_location = self.vehicle.get_location()
         before_wp = self.prev_lane_wp
         self.vehicle.apply_control(carla.VehicleControl(
             steer=steer, throttle=throttle, brake=brake
         ))
-        self.world.tick()
+        self._tick()
         self.steps += 1
         self.prev_steer = steer
 
@@ -1107,10 +1372,27 @@ class CarlaEnv(gym.Env):
         # Traffic control seen this step; remember the last one passed so the
         # rule can be checked when the car actually enters the junction.
         control = self._control = self._traffic_control(wp)
+        # What the rules act on: the observed control, minus stop signs when
+        # they're disabled (they stay in the observation either way).
+        rule_ctrl = control
+        if rule_ctrl is not None and rule_ctrl[0] == "stop" and not self.stop_signs:
+            rule_ctrl = None
+        # Front sensor for this tick (the queue rule below reads self._front)
+        perceived = self._perceive_ahead(wp)
         waiting_ok = False
+        # Diagnostics: when the light ahead was first seen red, and how far
+        # the car was then (kept through the junction entry for [fail] lines).
         if control is not None:
-            kind, distance, landmark_id, _ = control
-            self._latched_control = control
+            if control[0] != "red":
+                self._red_info = None
+            elif self._red_info is None or self._red_info[0] != control[2]:
+                self._red_info = (control[2], self.steps, control[1])
+        # traffic_rules=False: lights/signs are still observed, but neither
+        # enforced nor an excuse to stop (no waiting exemption, no approach
+        # cost, no violation), so turns can be learned first.
+        if rule_ctrl is not None and self.traffic_rules:
+            kind, distance, landmark_id, _ = rule_ctrl
+            self._latched_control = rule_ctrl
             if kind in ("red", "yellow") and distance <= LIGHT_WAIT_M:
                 waiting_ok = True
             elif kind == "stop" and distance <= STOP_ZONE_M + 4.0:
@@ -1124,16 +1406,49 @@ class CarlaEnv(gym.Env):
 
         entering_junction = (wp is not None and wp.is_junction
                              and before_wp is not None and not before_wp.is_junction)
+        # The rule is judged once per light/sign: when the front bumper
+        # crosses the stop line (distance <= 0), or at the junction entry if
+        # the crossing was never seen (e.g. the control vanished for a tick).
         control_violation = None
-        if entering_junction and self._latched_control is not None:
-            kind, _, landmark_id, light = self._latched_control
+        red_info = None
+        judged = None
+        if not self.traffic_rules:
+            pass
+        elif (rule_ctrl is not None and rule_ctrl[1] <= 0.0
+                and self._judged_control != rule_ctrl[2]):
+            judged = rule_ctrl
+        elif (entering_junction and self._latched_control is not None
+                and self._judged_control != self._latched_control[2]):
+            judged = self._latched_control
+        if judged is not None:
+            kind, _, landmark_id, light = judged
+            self._judged_control = landmark_id
             if kind == "stop":
                 if self._stopped_sign != landmark_id:
                     control_violation = "stop_sign"
             elif light is not None and light.get_state() == carla.TrafficLightState.Red:
-                control_violation = "red_light"
+                since = self._red_since.get(light.id)
+                red_for = math.inf if since is None else (self._sim_ticks - since) * self.dt
+                if red_for > RED_GRACE_S:
+                    control_violation = "red_light"
+            red_info, self._red_info = self._red_info, None
+        if entering_junction:
             self._latched_control = None
             self._stopped_sign, self._stop_wait = None, 0
+            self._judged_control = None
+
+        # Approaching a red light (not stop signs: one full stop is enough
+        # there, which the rule itself checks): a soft stop at
+        # the line allows at most sqrt(2 a d) at distance d (51 km/h at 40 m,
+        # 25 at 10 m, 0 at the line). Each step costs the excess speed, so the
+        # signal grows as the car closes in without slowing, well before the
+        # -30 at the line; a stopped car pays nothing.
+        approach_cost = 0.0
+        if (self.traffic_rules and rule_ctrl is not None and rule_ctrl[0] == "red"
+                and rule_ctrl[1] > 0.0):
+            allowed = math.sqrt(2.0 * APPROACH_DECEL_MPS2 * rule_ctrl[1])
+            excess = max(0.0, speed / 3.6 - allowed)
+            approach_cost = APPROACH_PENALTY * excess * self.step_scale
 
         # Waiting behind a car or pedestrian close ahead is fine too, whatever
         # its speed (not a parked car, which has to be driven around).
@@ -1157,7 +1472,7 @@ class CarlaEnv(gym.Env):
             ratio = speed / speed_limit
             # A linear overspeed penalty must outweigh the extra progress
             # reward from driving above the legal limit at fixed time steps.
-            speed_reward -= 2.0 * min(max(0.0, ratio - 1.0), 5.0)
+            speed_reward -= 4.0 * min(max(0.0, ratio - 1.0), 5.0)
         if speed < MIN_SPEED_KMH and not waiting_ok:
             # Grows as the car slows: stopped costs about what driving at
             # 15 km/h earns in progress, so creeping is never the safe choice.
@@ -1165,16 +1480,35 @@ class CarlaEnv(gym.Env):
         speed_reward *= self.step_scale
 
         illegal_by_map = self._is_forbidden_lane_change(before_wp, wp)
-        illegal_by_sensor = self._consume_forbidden_invasions(before_wp, wp)
-        illegal_crossing = illegal_by_map or illegal_by_sensor
+        sensor_marks = self._consume_forbidden_invasions(before_wp, wp)
+        illegal_by_sensor = bool(sensor_marks)
+        # Penalized: a lane change where the map doesn't allow it, and
+        # touching the double solid line that separates oncoming traffic.
+        # Touching a single solid line (road edge, lane line before a
+        # junction) is left to _lane_cost; it is still counted in diag/.
+        illegal_crossing = illegal_by_map or "SolidSolid" in sensor_marks
+        # Diagnostics only (not reward): which check fired, and whether the
+        # sensor fired while the car stayed in its lane (touching a line).
+        if illegal_by_map or illegal_by_sensor:
+            diag = self._diag
+            diag["illegal_steps"] += int(illegal_crossing)  # penalized steps
+            diag["illegal_map"] += int(illegal_by_map)
+            if illegal_by_sensor:
+                same_lane = (before_wp is not None and wp is not None
+                             and before_wp.lane_id == wp.lane_id)
+                diag["illegal_sensor_touch" if same_lane else "illegal_sensor_change"] += 1
+                for mark in sensor_marks:
+                    diag[f"sensor_{mark}"] += 1
 
         # Dense reward: actual path progress (signed), not lane center/heading.
         parts = {
             "progress": 1.5 * progress_m,
             "speed": speed_reward,
-            "step": -0.02 * self.step_scale,
+            "step": -0.04 * self.step_scale,
             "illegal_crossing": -5.0 if illegal_crossing else 0.0,
             "lane": -self._lane_cost(wp),
+            "path": -self._path_cost(wp),
+            "approach": -approach_cost,
         }
 
         distance_to_goal = self._distance2d(location, self.goal_location)
@@ -1209,13 +1543,22 @@ class CarlaEnv(gym.Env):
             # junction becomes the cheapest way to end the episode.
             parts = {"terminal": -30.0}
         elif reason == "goal":
-            parts["terminal"] = 50.0
+            # Well above the -30 of a failure, so failing near the goal costs
+            # clearly more than failing far from it.
+            parts["terminal"] = 100.0
         reward = sum(parts.values())
         for name, value in parts.items():
             self._episode_parts[name] = self._episode_parts.get(name, 0.0) + value
         if reason in ("collision", "off_road", "wrong_road", "wrong_way",
                       "red_light", "stop_sign"):
-            self._print_failure(reason, location, wp, speed)
+            extra = ""
+            if reason == "red_light":
+                # red_seen: how long the car saw this light red before
+                # entering, and its distance to the line when it first did.
+                extra = (" red_seen=none" if red_info is None else
+                         f" red_seen={(self.steps - red_info[1]) * self.dt:.1f}s"
+                         f" red_seen_from={red_info[2]:.1f}m")
+            self._print_failure(reason, location, wp, speed, extra)
 
         # Junction outcome per maneuver, for the training log only (no reward).
         # Passed = progress went beyond the maneuver's last route point;
@@ -1231,19 +1574,21 @@ class CarlaEnv(gym.Env):
             if self.route_s >= self.route_s_values[start] - JUNCTION_ATTEMPT_M:
                 maneuver_results.append((option.name, False))
 
-        obs = self._get_state(status)
+        obs = self._get_state(status, perceived)
         self.prev_lane_wp = wp
         info = {
             "termination_reason": reason,
             "maneuver_results": maneuver_results,
             # Per-episode sum of each reward term, only on the last step.
             "reward_parts": dict(self._episode_parts) if reason else None,
+            # Per-episode diagnostic counts, only on the last step.
+            "diagnostics": dict(self._diag) if reason else None,
             "route_progress_m": self.route_s,
             "route_remaining_m": max(0.0, self.route_total - self.route_s),
         }
         return obs, float(reward), bool(terminated), bool(truncated), info
 
-    def _print_failure(self, reason, location, wp, speed):
+    def _print_failure(self, reason, location, wp, speed, extra=""):
         """One diagnostic line per failed episode (goes to train_v15.log)."""
         d = np.hypot(self.route_xy[:, 0] - location.x, self.route_xy[:, 1] - location.y)
         nearest = int(np.argmin(d))
@@ -1258,7 +1603,7 @@ class CarlaEnv(gym.Env):
             f"expected={upcoming} route_dist={d[nearest]:.2f}m "
             f"nearest_route_key={self.route_keys[nearest]} "
             f"progress={self.route_s:.0f}/{self.route_total:.0f}m maneuver={maneuver} "
-            f"maneuver_dist={maneuver_dist:.0f}m",
+            f"maneuver_dist={maneuver_dist:.0f}m{extra}",
             flush=True,
         )
 

@@ -225,3 +225,7 @@ backup/
 checkpoints/
 test_frame.png
 slurm_*.out
+
+# Training logs of the published v17 models (*.log is ignored everywhere else)
+!logs/
+!logs/*.log
