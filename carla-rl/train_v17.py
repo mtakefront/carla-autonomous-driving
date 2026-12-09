@@ -102,6 +102,8 @@ parser.add_argument("--tag", default="",
                     help="extra name suffix so a run doesn't overwrite another (e.g. 1m -> v17_only_rule_1m)")
 parser.add_argument("--no-stop-signs", action="store_true",
                     help="stop signs observed but not enforced (outputs get a _nostop suffix)")
+parser.add_argument("--seed", type=int, default=None,
+                    help="fix PPO/route randomness (same seed = same start for two versions)")
 parser.add_argument("--resume", nargs="?", const="", default=None, metavar="MODE",
                     help="continue from a saved v17 model: this mode's, or another's "
                          "(e.g. --mode full_traffic --resume only_rule)")
@@ -165,6 +167,7 @@ try:
             policy_kwargs=dict(log_std_init=-0.7, net_arch=[256, 256]),
             # Small MLP policy: CPU is faster than GPU here
             device="cpu",
+            seed=args.seed,
         )
 
     model.learn(
