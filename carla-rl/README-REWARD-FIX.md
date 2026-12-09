@@ -13,22 +13,25 @@ These files live here so you can review, test, and copy them over when ready.
 | File | What it is |
 |---|---|
 | `carla_env.py` | Complete env with all fixes integrated (2,173 lines) |
-| `train_v21i.py` | Complete training script (bonuses 5, `norm_reward=False` fresh runs) |
+| `train_v21i.py` | Complete training script — **hand-built PPO in pure PyTorch, no Stable Baselines, no pretrained models** (bonuses 5, reward normalization off) |
 | `test_reward.py` | Reward-logic tests — run with `python3 test_reward.py`, no CARLA server needed |
+| `test_ppo.py` | PPO smoke tests (synthetic rollout, no CARLA server) — run with `~/workspace/.venv/bin/python test_ppo.py` |
 | `README.md` | This file |
-| `CARLA-Reward-Fix-Proposed-Changes.pdf` | Full write-up: verdict, log evidence, before/after per fix |
+| `CARLA-Reward-Fix-Proposed-Changes.pdf` | Full write-up: verdict, log evidence, before/after per fix. NOTE: its "Training config" section (VecNormalize + resume example) predates the SB3-free rewrite and is superseded by the section below. |
+| `CARLA-Reward-Fix-Diff.pdf` | Color diff (green added / red removed) vs the upstream originals |
 
 ## How to use
 
 ```bash
 # 1. Run the tests first (no simulator needed)
-python3 test_reward.py        # expect: ALL CHECKS PASSED
+python3 test_reward.py                              # expect: ALL CHECKS PASSED
+~/workspace/.venv/bin/python test_ppo.py            # expect: ALL PPO CHECKS PASSED
 
-# 2. Copy the two code files over the repo's versions when ready
-cp carla_env.py train_v21i.py /path/to/carla-autonomous-driving/carla-rl/
+# 2. Copy the code files over the repo's versions when ready
+cp carla_env.py train_v21i.py test_reward.py test_ppo.py /path/to/carla-autonomous-driving/carla-rl/
 
 # 3. Train with --tag fixed so outputs don't overwrite the v21i models
-python train_v21i.py --mode only_rule --resume v21g_only_rule_res --tag fixed --no-render ...
+python train_v21i.py --mode only_rule --tag fixed --no-render ...
 ```
 
 ## The fixes
@@ -115,13 +118,46 @@ python train_v21i.py --mode only_rule --resume v21g_only_rule_res --tag fixed --
 - **After:** `min(100, 40 + 0.1 · route_total_m)` — 46 on a 60 m route, 80 on a
   400 m route, 100 on a 600 m route.
 
-### Training config — `VecNormalize(norm_reward=False)` for fresh runs
-- **Where:** `train_v21i.py` (fresh-run branch only).
-- **Before:** `norm_reward=True` — the effective weight of the +5/−50 terms drifted
-  as return variance changed over training (part of the run-to-run variation the
-  README notes).
-- **After:** fresh runs use `norm_reward=False` (the reward is hand-scaled now).
-  Resume keeps the saved normalizer as it was. Revert with one line.
+### Training config — hand-built PPO, no Stable Baselines, no pretrained models
+- **Where:** `train_v21i.py` (rewritten; the SB3 version is gone).
+- **Before:** the script used `stable_baselines3` (`PPO`, `Monitor`,
+  `DummyVecEnv`, `VecNormalize` with `norm_reward=True` on fresh runs) and
+  supported `--resume` from saved `.zip` / `.pkl` checkpoints, including the
+  repo's `ppo_v17` / `ppo_v21*` pretrained models.
+- **After:** PPO is written out in the file in pure PyTorch — separate
+  actor/critic MLPs (256×256, Tanh), Gaussian policy with learned log-std,
+  clipped surrogate, GAE, 10 epochs × 128-minibatches, entropy bonus, value
+  loss, gradient clipping, Adam (see "Hand-built PPO" below). A small
+  running-mean-std observation normalizer is initialized fresh every run
+  (replaces `VecNormalize`); reward normalization is OFF because the fixed
+  reward is hand-scaled. **There is no `--resume` flag and no checkpoint
+  loading anywhere** — training always starts from fresh random weights.
+  Checkpoints are plain torch `state_dict` files (`ppo_v21i_<mode>.pt`,
+  `checkpoints/v21i_<mode>/ppo_<name>_<steps>.pt`), plus a
+  `train_<name>.jsonl` log (one record per rollout).
+
+### Hand-built PPO (what replaced SB3, and how)
+| SB3 feature | Replacement in `train_v21i.py` |
+|---|---|
+| `PPO("MlpPolicy", ...)` | `ActorCritic` class: separate actor/critic MLPs 256×256 Tanh; actor head orthogonal gain 0.01, bias `[0.0, 0.4]` (steer 0, pedal +0.4); `log_std` init `log(0.35)` both actions |
+| `VecNormalize(norm_obs=True, norm_reward=...)` | `RunningMeanStd` obs normalizer, fresh every run, clip ±10; reward normalization off |
+| `Monitor` / `DummyVecEnv` | Direct gymnasium loop (`reset` / `step`); episode returns tracked by hand |
+| `n_steps=2048, batch_size=128` | Same: `N_STEPS=2048`, `BATCH_SIZE=128`, `N_EPOCHS=10` |
+| `learning_rate=1e-4, gamma=0.998, gae_lambda=0.95` | Same values (`LEARNING_RATE`, `GAMMA`, `GAE_LAMBDA`) |
+| `target_kl=0.03` | Same: epochs stop when approx KL > 1.5 × 0.03 |
+| `clip_range=0.2`, `ent_coef=0.0`, `vf_coef=0.5`, `max_grad_norm=0.5` | Same values, incl. clipped value loss |
+| `CheckpointCallback` (10k steps) | `save_checkpoint()` every 10k steps + final save (torch `.pt`) |
+| `TerminationStatsCallback` tables | `StatsTracker` — same `episodes/` / `reward_parts/` / `diag/` / `junctions/` / `last25k/` tables, printed + appended to `train_<name>.jsonl` |
+| `--resume` / `PPO.load` / `VecNormalize.load` | Deleted. Passing `--resume` is an argparse error. |
+| `ppo_<name>.zip` + `vecnormalize_<name>.pkl` | `ppo_<name>.pt` (torch state dict + obs normalizer + meta) |
+
+Run it the same way as before (same `--mode` / `--steps` / `--seed` / `--tag` /
+`--no-render` / `--no-stop-signs` flags, same log style). It needs torch
+(CPU is fine: `pip install torch --index-url
+https://download.pytorch.org/whl/cpu`) plus the fixed `carla_env.py` in the
+same directory. Verified by `test_ppo.py`: synthetic 2048-step rollout →
+GAE → PPO update runs, losses finite, policy parameters change, approx KL
+0.0057 (< 1.5 × 0.03), checkpoint round-trips (see Verification).
 
 ### Structural change (to make the reward testable)
 - The reward computation moved out of `step()` into a `_reward_parts()` method
@@ -134,13 +170,25 @@ python train_v21i.py --mode only_rule --resume v21g_only_rule_res --tag fixed --
 ```bash
 python3 -m py_compile carla_env.py train_v21i.py   # both compile
 python3 test_reward.py                              # ALL CHECKS PASSED
+~/workspace/.venv/bin/python test_ppo.py            # ALL PPO CHECKS PASSED
+grep -rn "stable_baselines\|VecNormalize\|PPO.load" train_v21i.py carla_env.py
+# -> only comments stating they were removed; no SB3 import, no torch.load
 ```
 
 - `diff` against the originals touches only the intended areas (constants,
   `__init__`/`reset` state, `_on_collision`, `_lane_cost`, `step()` waiting +
   comfort staging, the new `_reward_parts()` method, train-script bonuses /
-  `REWARD_PARTS` / `VecNormalize`). The original clone is untouched
-  (`git status` clean).
+  `REWARD_PARTS`, and the SB3-free PPO rewrite of `train_v21i.py`). The
+  original clone is untouched (`git status` clean).
+- PPO smoke test (`test_ppo.py`, synthetic 2048-step rollout, no CARLA
+  server): `log_std` init `log(0.35)` both actions, action-mean bias
+  `[0.0, 0.4]`, obs normalizer converges (mean ~5, var ~4 on known data) and
+  clips to ±10, GAE advantages/returns finite, update runs 10 epochs with
+  policy loss −0.0200 / value loss 1.3517 / entropy 0.7354 / approx KL 0.0057 /
+  clip fraction 0.096, policy parameters change (max |Δ| 1.11e-02), checkpoint
+  saves and round-trips with model/optimizer/obs-RMS/meta. `--resume` is
+  rejected (no such flag); no `torch.load` / `load_state_dict` anywhere in
+  the training script.
 - Test results (real `_reward_parts()`, 10 Hz): cruising at target **+1.25**,
   stopped at the red line **+1.25**, stopped 17 m back **−0.21** (was: stuck −30),
   stopped 30 m back **−0.60**, stopped with no reason **−1.25**, off-lane **−0.80**,
