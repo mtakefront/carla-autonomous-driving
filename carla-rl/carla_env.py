@@ -74,6 +74,8 @@ FRONT_CORRIDOR_PAD_M = 0.3  # path corridor = own half width + this
 FRONT_MOVING_MS = 0.5       # an obstacle faster than this counts as moving
 FRONT_SAMPLE_M = 0.5        # obstacle outlines are sampled this densely
 FRONT_MIN_HEIGHT_M = 0.3    # static obstacles lower than this (manhole covers) are ignored
+FRONT_V21K_CENTRE_M = 4.5   # v24b front_target_v21k: bumper gap + this ~ the old centre-to-centre
+                            # distance (the same shift as the queue rule's 12 -> 7.5 m)
 QUEUE_GAP_GAP_M = 7.5       # queue rule with bumper gaps (was 12 m centre to centre)
 CLOSE_GAP_GAP_M = 2.0       # F5 close-gap with bumper gaps (was 5 m centre to centre)
 # v21r radar: 8 sectors around the car (0 front, then clockwise: front-right,
@@ -262,6 +264,23 @@ class CarlaEnv(gym.Env):
         progress_below_target=False,   # v21v True (with distance_weighted_target): below the target the
                                        # driving term = speed along the route / v_max: paid per metre
                                        # of progress everywhere, nothing for creeping in place
+        heading_penalty=0.0,           # v23a 1.0: per step -heading_penalty x |heading error rad| from the
+                                       # lane / junction path (a car stopped crooked at a red drove off
+                                       # along that heading: 14 deg cost only -0.025/step before)
+        heading_speed_ref_kmh=0.0,     # v23a 20: heading penalty x min(1, speed / this); 0 when standing
+                                       # (steering does nothing at rest; a crooked stop at a red was
+                                       # punished every waiting step and the model stopped slowing down)
+        lane_edge_penalty=0.0,         # v23a 1.0: per-step penalty growing from 0 at lane_edge_start_m
+        lane_edge_start_m=1.0,         # to lane_edge_penalty at the lane edge, only toward a side
+                                       # that is not a same-direction driving lane (shoulder, kerb)
+        front_target_v21k=False,       # v24b True: with front_gap, the target slows for an obstacle
+                                       # ahead with v21k's linear ramp (15 -> 5 m centre to centre)
+                                       # instead of the v21r headway / 3 m/s^2 stop formula
+        yellow_latch=False,            # v24a True: a yellow judged stoppable when first seen stays a
+                                       # 'red' for the target until it changes (speeding up can no
+                                       # longer turn it into a go and raise the target-speed pay)
+        red_creep_kmh=-1.0,            # v24a 1.0: speed counted as creeping in the red_creep_zero_m
+                                       # zone (< 0 = stop_speed_kmh; v21o had 1 km/h = its stop speed)
         overlimit_w=0.0,               # v23a 10: above the speed limit the term falls steeply
                                        # (0 at +3 km/h, -1 at +6 km/h): speeding never pays
         wait_red_cap=-1.0,             # v23 15: total wait reward per red / yellow light per episode
@@ -458,6 +477,14 @@ class CarlaEnv(gym.Env):
         self.term_stuck = float(term_stuck)
         self.wait_red_cap = float(wait_red_cap)
         self.overlimit_w = float(overlimit_w)
+        self.yellow_latch = bool(yellow_latch)
+        self.front_target_v21k = bool(front_target_v21k)
+        self.red_creep_kmh = float(red_creep_kmh)
+        self._yellow_seen = {}
+        self.lane_edge_penalty = float(lane_edge_penalty)
+        self.heading_penalty = float(heading_penalty)
+        self.heading_speed_ref_kmh = float(heading_speed_ref_kmh)
+        self.lane_edge_start_m = float(lane_edge_start_m)
         self._wait_paid = {}
         self.wait_reward = float(wait_reward)
         self.red_creep_penalty = bool(red_creep_penalty)
@@ -2043,6 +2070,28 @@ class CarlaEnv(gym.Env):
             best = min(best, math.hypot(x - ax - t * dx, y - ay - t * dy))
         return best
 
+    def _lane_edge_cost(self, lane_wp):
+        """v23a: 0 .. lane_edge_penalty as the car's centre moves from
+        lane_edge_start_m to the lane edge, toward a side that is not a
+        same-direction driving lane."""
+        tf = self.vehicle.get_transform()
+        if lane_wp.is_junction:
+            offset, _ = self._path_offset(tf)
+            open_side = False
+        else:
+            offset, _ = self._lane_offset(tf, lane_wp)
+            n = lane_wp.get_right_lane() if offset > 0 else lane_wp.get_left_lane()
+            open_side = (n is not None and n.lane_type == carla.LaneType.Driving
+                         and (n.lane_id > 0) == (lane_wp.lane_id > 0))
+        if open_side:
+            return 0.0
+        edge = max(getattr(lane_wp, "lane_width", 3.5) / 2.0, self.lane_edge_start_m + 0.1)
+        frac = (abs(offset) - self.lane_edge_start_m) / (edge - self.lane_edge_start_m)
+        if frac <= 0.0:
+            return 0.0
+        self._diag["lane_edge_steps"] += 1
+        return self.lane_edge_penalty * min(1.0, frac)
+
     def _lane_offset(self, vehicle_tf, lane_wp):
         """(lateral offset m, heading error deg) from the own lane's center,
         as a lane-keeping camera reports it; (0, 0) in junctions/off-lane."""
@@ -2301,6 +2350,7 @@ class CarlaEnv(gym.Env):
         self._diag = Counter()
         self._was_stopped = True  # the car starts at rest; only later stops count
         self._stop_rewarded = set()  # lights/signs whose stop bonus was given this episode
+        self._yellow_seen = {}       # v24a yellow_latch: light id -> stoppable when its yellow was first seen
         self._wait_paid = {}         # v23: wait reward already paid per red light this episode
         self._red_info = None
         self._ramp_v = None
@@ -2349,6 +2399,16 @@ class CarlaEnv(gym.Env):
             "illegal_crossing": -5.0 * scale8 if illegal_crossing else 0.0,
             "lane": -self._lane_cost(wp) * scale8,  # lane center, or junction path
         }
+        if getattr(self, "heading_penalty", 0.0) > 0.0 and wp is not None:
+            tf_h = self.vehicle.get_transform()
+            _, hdg = self._path_offset(tf_h) if wp.is_junction else self._lane_offset(tf_h, wp)
+            k_spd = 1.0
+            ref = getattr(self, "heading_speed_ref_kmh", 0.0)
+            if ref > 0.0:
+                k_spd = 0.0 if speed < RED_STILL_KMH else min(1.0, speed / ref)
+            parts["heading"] = -self.heading_penalty * abs(math.radians(hdg)) * k_spd * self.step_scale
+        if getattr(self, "lane_edge_penalty", 0.0) > 0.0 and wp is not None:
+            parts["lane_edge"] = -self._lane_edge_cost(wp) * self.step_scale
         if self.target_speed_reward:
             # v21c (Roach-style): 1 - |v - v_target| / v_max per step, v = speed
             # along the route. v_target = the limit, falling linearly to 0
@@ -2373,6 +2433,14 @@ class CarlaEnv(gym.Env):
                 # A yellow is a red if the car can still stop gently before
                 # the line; otherwise it may go on (like a driver).
                 can_stop = distance > v * v / (2.0 * TARGET_DECEL) + self.target_stop_m
+                if getattr(self, "yellow_latch", False):
+                    # v24a: judged once, on the first yellow step of this light
+                    seen = getattr(self, "_yellow_seen", {})
+                    self._yellow_seen = seen
+                    if kind == "yellow":
+                        can_stop = seen.setdefault(landmark_id, can_stop)
+                    else:
+                        seen.pop(landmark_id, None)
                 sign_ahead = kind == "stop" and self._stopped_sign != landmark_id
                 red_like = kind == "red" or (kind == "yellow" and can_stop)
                 # this step is the one the stop at the sign was counted on
@@ -2455,7 +2523,11 @@ class CarlaEnv(gym.Env):
             # only moving ones. A parked car used to be ignored by the reward
             # (the agent only learned about it by touching it, -30).
             front = self._front
-            if self.front_gap and front is not None:
+            if self.front_gap and front is not None and getattr(self, "front_target_v21k", False):
+                # v24b: v21k's ramp on the old centre-to-centre distance (parked too: F9)
+                frac = (front[0] + FRONT_V21K_CENTRE_M - FRONT_STOP_M) / (FRONT_SLOW_M - FRONT_STOP_M)
+                v_target = min(v_target, v_max * float(np.clip(frac, 0.0, 1.0)))
+            elif self.front_gap and front is not None:
                 # v21r: bumper gap; 1.5 s headway behind a moving obstacle,
                 # a 3 m/s^2 stop before a standing one; 0 at 2.5 m.
                 room = max(0.0, front[0] - FRONT_GAP_STOP_M)
@@ -2512,8 +2584,9 @@ class CarlaEnv(gym.Env):
                 # v21v: driving pays per metre, not per step (slow zones pay less per step)
                 term *= max(0.0, min(1.0, v_target / v_max))
             if getattr(self, "overlimit_w", 0.0) > 0.0 and v_route > v_max:
-                # v23a: over the speed limit itself, steeply less (never more than the limit pays)
-                term = min(term, max(-1.0, 1.0 - self.overlimit_w * (v_route - v_max) / v_max))
+                # v23a: over the speed limit itself, steeply less (never more than the limit pays);
+                # no floor: keeps falling with the excess (a -1 floor made 55 km/h cost the same as 36)
+                term = min(term, 1.0 - self.overlimit_w * (v_route - v_max) / v_max)
                 self._diag["overlimit_steps"] += 1
             if self.red_overspeed_kmh > 0.0 and strict_zone and gap > 0.0:
                 # v21m: above the target close to a red / sign line the
@@ -2529,7 +2602,8 @@ class CarlaEnv(gym.Env):
                 if speed >= RED_STILL_KMH and term > 0.0:
                     term = 0.0
                     self._diag["red_creep_steps"] += 1
-            elif creep_zone and speed >= self.stop_speed_kmh and term > 0.0:
+            elif creep_zone and speed >= (self.red_creep_kmh if getattr(self, "red_creep_kmh", -1.0) >= 0.0
+                                          else self.stop_speed_kmh) and term > 0.0:
                 # v21o: no reward for creeping at the line of a red; a faster
                 # crossing keeps its (lower) value, standing still pays fully.
                 term = 0.0
