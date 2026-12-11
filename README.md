@@ -24,7 +24,7 @@
 <p align="center">
   <img src="./assets/driving_demo.gif" width="85%" alt="Autonomous Driving Demonstration">
 </p>
----
+
 
 ## Table of Contents
 
@@ -38,7 +38,7 @@
 - [Future Improvements](#8-future-improvements)
 - [Collaborators](#9-collaborators)
 
----
+
 
 ## 1. Project Overview
 
@@ -76,7 +76,7 @@ The best-performing full-traffic configuration, Frame-Stacked Attention
 trained and evaluated with sensor noise, completed 29 out of 30 routes
 without any red-light or stop-sign violations.
 
----
+
 
 ## 2. Simulation Environment
 
