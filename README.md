@@ -20,11 +20,6 @@
   <br>
   CS5100 · Foundations of Artificial Intelligence · Fall 2026
   <br>
-  Team Members:<br>
-  1. Omer Mert Sahin <br>
-  2. Mehmet Onal <br>
-  3. Zhenyu Xie <br>
-  4. Arnav Karnik <br>
 </p>
 
 <p align="center">
