@@ -21,8 +21,9 @@
   CS5100 · Foundations of Artificial Intelligence · Fall 2026
 </p>
 
-![Autonomous Driving Demonstration](./assets/driving_demo.gif)
-
+<p align="center">
+  <img src="./assets/driving_demo.gif" width="85%" alt="Autonomous Driving Demonstration">
+</p>
 ---
 
 ## Table of Contents
