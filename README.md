@@ -165,65 +165,59 @@ performance under increasing environmental complexity.
 
 ---
 
+
 ## 3. Methodology
 
 ### 3.1. Reinforcement Learning & PPO
 
-The autonomous driving task is formulated as a sequential
-decision-making problem in which the agent observes the environment,
-selects continuous control actions, and receives rewards.
+The autonomous driving agent learns through continuous interaction
+with the CARLA environment using our custom implementation of
+Proximal Policy Optimization (PPO) in PyTorch.
 
-Our custom PPO implementation includes:
+Our PPO framework includes:
 
 - Actor-critic neural networks
 - Clipped policy objective and value clipping
 - Generalized Advantage Estimation (GAE)
-- Observation normalization
+- Running observation normalization
 - Entropy regularization
 - Linear learning-rate decay
 - KL-based early stopping
 
-
 <p align="center">
-  <img src="assets/structure.png" width="100%" alt="Autonomous Driving System Architecture">
+  <img src="./assets/structure.png" width="100%" alt="PPO Model Architecture">
   <br>
   <em>System architecture of the three PPO-based policy models.</em>
 </p>
 
-
-Each training run uses one of the three available policy architectures.
+The actor generates vehicle control actions, while the critic
+estimates the expected return. Network parameters are updated
+every 2,048 environment steps using PPO.
 
 ### 3.2. Observation, Action & Reward
 
 **Observation Space**
 
-The agent receives 79 numerical features at a frequency of 10 Hz.
+The agent receives 79 numerical features at 10 Hz,
+rather than raw RGB camera images.
 
 | Category | Information |
 |---|---|
 | Vehicle State | Speed, speed limit, steering, yaw rate, acceleration |
 | Navigation | Upcoming maneuver and distance |
-| Traffic Rules | Traffic light state, stop signs, distance to stop line |
-| Lane Information | Lateral offset, heading error, lane positions and types |
+| Traffic Rules | Traffic lights, stop signs, distance to stop line |
+| Lane Information | Lateral offset, heading error, lane geometry |
 | Surrounding Traffic | Object distance and relative closing speed |
 | Radar & Clearance | Front, rear, and side information |
 
-The policy operates on structured numerical observations rather than
-raw RGB camera images.
-
 **Action Space**
 
-The agent produces two continuous control values in the range [-1, 1].
+The agent produces two continuous control values in the range [-1, 1]:
 
-| Action | Description |
-|---|---|
-| Steering | Controls lateral vehicle movement |
-| Pedal | Positive values apply throttle; negative values apply braking |
+- **Steering:** Controls lateral vehicle movement.
+- **Pedal:** Positive values apply throttle; negative values apply braking.
 
 **Reward Function**
-
-The reward function encourages safe navigation, appropriate driving
-speed, traffic rule compliance, and smooth vehicle control.
 
 | Reward Component | Purpose |
 |---|---|
@@ -235,7 +229,7 @@ speed, traffic rule compliance, and smooth vehicle control.
 | Goal Completion | Reward successful route completion |
 
 <details>
-<summary><b>Episode termination rewards and penalties</b></summary>
+<summary><b>Episode Termination Rewards and Penalties</b></summary>
 
 <br>
 
@@ -253,15 +247,15 @@ Episodes also terminate after reaching the 300-second time limit.
 Traffic rule violations terminate episodes when rule enforcement
 is enabled.
 
-All reward constants are defined in
+Reward constants are defined in
 [`carla-rl/carla_env.py`](carla-rl/carla_env.py).
 
 </details>
 
 ### 3.3. Policy Architectures
 
-All three architectures use the custom PPO training framework but
-differ in how they process observations and temporal information.
+The three policy architectures differ in how they extract features
+and process temporal information.
 
 | Architecture | Network Design | Temporal Information |
 |---|---|---|
@@ -270,31 +264,30 @@ differ in how they process observations and temporal information.
 | Frame-Stacked Attention | 128-dimensional frame encoder + attention | Last 4 observations |
 
 The LSTM is trained on 64-step sequences, while Frame-Stacked
-Attention processes the four most recent observations to capture
-short-term temporal dependencies.
+Attention uses attention-based aggregation to capture short-term
+temporal dependencies.
 
 ### 3.4. Sensor Noise & Traffic Behavior
 
-Each architecture is trained with and without simulated sensor noise
-to investigate robustness under measurement uncertainty.
+Optional sensor noise is injected before observation normalization
+to investigate policy robustness under imperfect sensor measurements.
 
-Sensor noise includes:
+Simulated sensor errors include:
 
 - Gaussian measurement errors
 - Temporary traffic light and radar misdetections
 - Incorrect lane-line classifications
-- Errors in perceived distances and lane counts
+- Distance and lane-count estimation errors
 
-Noise affects only the observations. Reward computation and traffic
+Noise affects only the observations; reward computation and traffic
 rule enforcement use the true simulator state.
 
 The environment also supports an optional `IMPERFECT_TRAFFIC`
-configuration, introducing inconsistent driving speeds, traffic
-violations, and unpredictable pedestrian behavior.
-
-Imperfect traffic was not enabled during the reported training runs.
+configuration with unpredictable vehicle and pedestrian behavior.
+This option was disabled during the reported training experiments.
 
 ---
+
 
 ## 4. Experimental Results
 
