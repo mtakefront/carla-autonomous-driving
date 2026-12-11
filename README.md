@@ -208,6 +208,12 @@ flowchart TD
     H --> I
     I -. Policy Update .-> E
 ```
+<p align="center">
+  <img src="assets/structure.png" width="100%" alt="Autonomous Driving System Architecture">
+  <br>
+  <em>System architecture of the three PPO-based policy models.</em>
+</p>
+
 
 Each training run uses one of the three available policy architectures.
 
