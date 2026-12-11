@@ -74,7 +74,7 @@ performance.
 | Total Trained Models | 18 |
 | Training Steps per Model | 500,000 |
 | Total Training Steps | 9,000,000 |
-| Observation Dimensions | 79 |
+| Environment Observation Dimensions | 79 |
 | Continuous Action Dimensions | 2 |
 | Best Full-Traffic Route Completion | **96.7%** |
 
@@ -181,29 +181,36 @@ Our PPO framework includes:
 - Generalized Advantage Estimation (GAE)
 - Running observation normalization
 - Entropy regularization
+- Adam optimizer and gradient clipping
 - Linear learning-rate decay
 - KL-based early stopping
 
 <p align="center">
-  <img src="./assets/structure.png" width="100%" alt="PPO Model Architecture">
+  <img src="./assets/structure.webp" width="100%" alt="PPO Model Architecture">
   <br>
-  <em>System architecture of the three PPO-based policy models.</em>
+  <em>Simplified architecture of the three alternative PPO-based policy models.</em>
 </p>
 
-The actor generates vehicle control actions, while the critic
-estimates the expected return. Network parameters are updated
-every 2,048 environment steps using PPO.
+The actor produces a Gaussian action distribution for vehicle
+control, while the critic estimates the expected return.
+
+PPO updates are performed after collecting 2,048 environment steps.
+Each training run uses one of the three policy architectures.
 
 ### 3.2. Observation, Action & Reward
 
+
 **Observation Space**
 
-The agent receives 79 numerical features at 10 Hz,
-rather than raw RGB camera images.
+The environment provides 79 numerical features at 10 Hz using
+map-based virtual perception and simulator-derived information.
+
+Raw RGB camera images are not used as policy inputs.
+Camera sensors are used for visualization and video recording.
 
 | Category | Information |
 |---|---|
-| Vehicle State | Speed, speed limit, steering, yaw rate, acceleration |
+| Vehicle State | Speed, speed limit, previous steering, yaw rate, acceleration |
 | Navigation | Upcoming maneuver and distance |
 | Traffic Rules | Traffic lights, stop signs, distance to stop line |
 | Lane Information | Lateral offset, heading error, lane geometry |
@@ -252,25 +259,38 @@ Reward constants are defined in
 
 </details>
 
+
 ### 3.3. Policy Architectures
 
-The three policy architectures differ in how they extract features
-and process temporal information.
+The three models share the same PPO framework and actor-critic
+design but differ in feature extraction, temporal processing,
+and recurrent training requirements.
 
-| Architecture | Network Design | Temporal Information |
-|---|---|---|
-| MLP | Separate 256 × 256 actor and critic networks | Current observation |
-| LSTM | Frame encoder + 128-unit LSTM | Recurrent memory |
-| Frame-Stacked Attention | 128-dimensional frame encoder + attention | Last 4 observations |
+| Architecture | Policy Input | Feature Extraction | Output Features |
+|---|---:|---|---:|
+| MLP | 79 | Identity (current observation) | 79 |
+| LSTM | 79 | Linear encoder (79 → 128) + LSTM | 128 |
+| Frame-Stacked Attention | 316 (4 × 79) | Shared frame encoder + attention pooling | 128 |
 
-The LSTM is trained on 64-step sequences, while Frame-Stacked
-Attention uses attention-based aggregation to capture short-term
-temporal dependencies.
+All three architectures use separate actor and critic networks
+with two 256-unit hidden layers and Tanh activations.
+
+- **MLP:** Processes the current normalized observation directly.
+- **LSTM:** Maintains recurrent memory across environment steps
+  and uses sequence-based PPO updates with a maximum sequence
+  length of 64 steps.
+- **Frame-Stacked Attention:** Concatenates the last four observations
+  before normalization. Each frame is independently encoded
+  using a shared 79 → 128 encoder, followed by attention-based
+  weighted aggregation.
+
+
 
 ### 3.4. Sensor Noise & Traffic Behavior
 
-Optional sensor noise is injected before observation normalization
-to investigate policy robustness under imperfect sensor measurements.
+Optional sensor noise is applied to selected observation features
+before policy input normalization to investigate robustness under
+imperfect sensor measurements.
 
 Simulated sensor errors include:
 
@@ -279,14 +299,16 @@ Simulated sensor errors include:
 - Incorrect lane-line classifications
 - Distance and lane-count estimation errors
 
-Noise affects only the observations; reward computation and traffic
-rule enforcement use the true simulator state.
+Navigation commands, speed limits, distance to the upcoming
+maneuver, and previous steering commands remain unaffected
+by simulated sensor noise.
+
+Reward computation and traffic rule enforcement use the true
+simulator state rather than noisy observations.
 
 The environment also supports an optional `IMPERFECT_TRAFFIC`
 configuration with unpredictable vehicle and pedestrian behavior.
 This option was disabled during the reported training experiments.
-
----
 
 
 ## 4. Experimental Results
@@ -332,8 +354,11 @@ during Only Rule and Full Traffic training.
 
 ### 4.3. Deterministic Evaluation
 
-Each trained model is evaluated on 30 fixed random routes in Town10
-using deterministic actions without exploration.
+Each trained model is evaluated on 30 fixed routes in Town10
+using deterministic policy actions without stochastic exploration.
+
+Consistent route seeds and initial traffic-light phases are
+used to support comparisons across configurations.
 
 ![Evaluation Episode Outcomes](./assets/evaluation_episode_outcomes.webp)
 
@@ -375,11 +400,16 @@ using deterministic actions without exploration.
 
 In full-traffic evaluation, the noisy MLP and LSTM configurations
 achieve lower goal completion rates than their noise-free
-counterparts, while Frame-Stacked Attention improves from 60% to
-97% under the corresponding noisy training and evaluation conditions.
+counterparts, while Frame-Stacked Attention improves from 60%
+to 96.7% under the corresponding noisy training and evaluation
+conditions.
 
-This suggests that short-term temporal information may help the
-agent handle temporary sensor misdetections.
+This suggests that short-term temporal information may help
+the agent handle temporary sensor misdetections.
+
+However, since noisy and noise-free configurations were trained
+separately using a single seed per configuration, these results
+do not establish a causal effect of sensor noise.
 
 <details>
 <summary><b>Junction Navigation Performance</b></summary>
@@ -474,7 +504,7 @@ These results are based on single-seed training runs and 30-route
 evaluations and should not be interpreted as a general guarantee
 of autonomous driving safety.
 
----
+
 
 
 ## 5. Driving Demonstrations
