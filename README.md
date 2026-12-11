@@ -113,10 +113,13 @@ cd ~/carla-autonomous-driving/carla && mkdir -p logs
 setsid nohup ./submit_runs.sh no_rule      01:00:00       > logs/submit_no_rule.out 2>&1 &
 setsid nohup ./submit_runs.sh only_rule    02:00:00       > logs/submit_only_rule.out 2>&1 &
 setsid nohup ./submit_runs.sh full_traffic 04:00:00       > logs/submit_traffic.out 2>&1 &
+setsid nohup ./submit_runs.sh no_rule      01:00:00 noise > logs/submit_no_rule_noise.out 2>&1 &
+setsid nohup ./submit_runs.sh only_rule    02:00:00 noise > logs/submit_only_rule_noise.out 2>&1 &
 setsid nohup ./submit_runs.sh full_traffic 04:00:00 noise > logs/submit_traffic_noise.out 2>&1 &
 ```
 
-The last line trains with sensor noise. Each run trains 500k steps from scratch (about 0.5-2 h depending on the mode and model).
+The last three lines train with sensor noise (18 runs in total). Each run trains 500k steps
+from scratch (about 0.5-2 h depending on the mode and model).
 Outputs, written in `carla-rl/` while training and moved to `results/<name>/` (repository root) when the
 run finishes (`<name>` = `<mode>_<model>[_noise]`, mode `full_traffic` is named `traffic`):
 
@@ -133,7 +136,7 @@ A single run inside an existing job, or continuing a model (`--resume`, adds `--
 cd ~/carla-autonomous-driving/carla-rl && source env/bin/activate
 python -u train_mlp.py --mode only_rule --steps 500000 --no-render
 python -u train_mlp.py --mode only_rule --steps 300000 --no-render \
-    --resume ../results/only_rule_mlp/checkpoints/only_rule_mlp_500000.pt
+    --resume ../results/only_rule_mlp/only_rule_mlp_0k-500k.pt
 python -u ../carla/run_with_noise.py train_lstm.py --mode no_rule --steps 500000 --no-render
 ```
 
@@ -145,21 +148,22 @@ training map) and 10 each in Town01 and Town02, two maps the models have never s
 python evaluate.py --mode only_rule --no-render              # MLP, newest ../results/only_rule_mlp/*.pt
 python evaluate.py --mode only_rule --lstm --no-render       # LSTM
 python evaluate.py --mode full_traffic --stacked --tag noise --no-render   # noisy stacked model
-python evaluate.py --mode only_rule --model ../results/only_rule_mlp/checkpoints/only_rule_mlp_491520.pt --no-render
 python evaluate.py --mode only_rule --towns Town10HD:50 --no-render   # only Town10
 python evaluate.py --mode only_rule --towns Town10HD:3 --video      # videos (GPU job)
 ```
 
-It prints, per town, how each episode ended, the pass rate per junction maneuver, driving
-(speed, time, distance from the lane center), rule behaviour (where it stops for a red,
-illegal line crossings), comfort (steering change, jerk), the last 2 s before every failure
-and a breakdown of collisions (vehicle / pedestrian / static object, front / rear / side).
-It appends one row per town (and one for all towns) to `results/<name>/eval_<name>.csv` and
-one row per episode to `results/<name>/eval_<name>_episodes.csv`. Set `OBS_NOISE = True` at
-the top of `evaluate.py` (or run it through `../carla/run_with_noise.py`) to evaluate with
-sensor noise. With `--video` (in a GPU job, without `--no-render`) every episode is also
-recorded from a chase camera to `results/<name>/videos/<town>_ep<k>_<ending>.mp4`, with the
-speed, the next light or sign and the action on top. The other CARLA maps are not used: their map files lack most stop signs, so
+`--model <file.pt>` evaluates a given model file (for example a checkpoint of your own run)
+instead of the run's final model. It prints, per town, how each episode ended, the pass rate
+per junction maneuver, driving (speed, time, distance from the lane center), rule behaviour
+(where it stops for a red, illegal line crossings), comfort (steering change, jerk), the last
+2 s before every failure and a breakdown of collisions (vehicle / pedestrian / static object,
+front / rear / side). It appends one row per town (and one for all towns) to
+`results/<name>/eval_<name>.csv` and one row per episode to
+`results/<name>/eval_<name>_episodes.csv`. Set `OBS_NOISE = True` at the top of `evaluate.py`
+(or run it through `../carla/run_with_noise.py`) to evaluate with sensor noise. With `--video`
+(in a GPU job, without `--no-render`) every episode is also recorded from a chase camera to
+`results/<name>/videos/<town>_ep<k>_<ending>.mp4`, with the speed, the next light or sign and
+the action on top. The other CARLA maps are not used: their map files lack most stop signs, so
 the environment would not see them.
 
 ## 4. Code organization

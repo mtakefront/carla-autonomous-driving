@@ -15,7 +15,6 @@ collisions, and appends to two CSV files (below).
   python evaluate.py --mode only_rule --no-render                 # MLP: newest ../results/only_rule_mlp/*.pt
   python evaluate.py --mode full_traffic --stacked --no-render    # stacked model
   python evaluate.py --mode only_rule --lstm --tag noise --no-render   # LSTM trained with sensor noise
-  python evaluate.py --mode only_rule --model ../results/only_rule_mlp/checkpoints/only_rule_mlp_491520.pt --no-render
   python evaluate.py --mode only_rule --towns Town10HD:50 --no-render   # only Town10, 50 episodes
   python evaluate.py --mode only_rule --towns Town10HD:3 --video      # mp4 per episode (GPU job)
 

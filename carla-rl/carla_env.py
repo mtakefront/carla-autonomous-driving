@@ -1728,6 +1728,9 @@ class CarlaEnv(gym.Env):
         step() measures the inputs; the math is here so that tests/test_reward.py can run
         the exact training reward without a CARLA server. Returns (parts, reward, reason);
         reason is None if the episode goes on (step() may still end it as "time_limit").
+        It also updates the reward's own memory from step to step (the go timer and speed
+        ramp after a green light, whether the light was red-like, the previous acceleration
+        for the jerk term) and the diagnostic counters in self._diag (logging only).
         """
         parts = {
             "illegal_crossing": (-5.0 * self.step_scale
