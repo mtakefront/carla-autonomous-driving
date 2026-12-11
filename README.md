@@ -183,31 +183,7 @@ Our custom PPO implementation includes:
 - Linear learning-rate decay
 - KL-based early stopping
 
-```mermaid
-flowchart TD
-    A["CARLA Environment"]
-    B["79-Dimensional Observation"]
-    C["Optional Sensor Noise"]
-    D["Observation Normalization"]
-    E["Actor-Critic Policy"]
-    F["Steering and Throttle / Brake"]
-    G["Reward and Episode Termination"]
-    H["Rollout Buffer"]
-    I["Custom PPO Trainer"]
 
-    A --> B
-    B --> C
-    C --> D
-    D --> E
-    E --> F
-    F --> A
-    A --> G
-    D --> H
-    E --> H
-    G --> H
-    H --> I
-    I -. Policy Update .-> E
-```
 <p align="center">
   <img src="assets/structure.png" width="100%" alt="Autonomous Driving System Architecture">
   <br>
