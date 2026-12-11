@@ -1,322 +1,838 @@
-# carla-autonomous-driving
+<h1 align="center">
+  Safe and Adaptive Decision-Making for Autonomous Driving
+</h1>
 
-Reinforcement learning for urban driving in the CARLA 0.9.16 simulator: a policy trained with
-our own PPO implementation drives random routes through Town10 — following lanes, taking turns
-at junctions, stopping at red lights and stop signs, and (in the traffic mode) sharing the road
-with autopilot cars and pedestrians. Three policy architectures are compared (MLP, LSTM and
-frame-stacked attention), with and without realistic sensor noise in the observations.
-Training runs headless on the Northeastern Explorer HPC cluster (CPU nodes, no GPU needed).
+<h3 align="center">
+  Deep Reinforcement Learning in CARLA
+</h3>
 
-## 1. Problem overview
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch&logoColor=white">
+  <img src="https://img.shields.io/badge/CARLA-0.9.16-2563EB?style=flat-square">
+  <img src="https://img.shields.io/badge/Gymnasium-00876C?style=flat-square">
+  <img src="https://img.shields.io/badge/Algorithm-Custom_PPO-7654B4?style=flat-square">
+  <img src="https://img.shields.io/badge/Compute-Explorer_HPC-555555?style=flat-square">
+</p>
 
-**Task.** Each episode starts at a random spawn point and gives the car a random goal
-60-600 m away along the shortest route. The episode ends at the goal (success), on a failure
-(collision, leaving the road, wrong road or wrong way, running a red light or a stop sign,
-being stuck without a reason to wait) or after 300 s.
+<p align="center">
+  <b>Northeastern University — Khoury College of Computer Sciences</b>
+  <br>
+  CS5100 · Foundations of Artificial Intelligence · Fall 2026
+</p>
 
-**Three training modes**, increasing in difficulty:
+![Autonomous Driving Demonstration](./assets/driving_demo.gif)
 
-| Mode | Other traffic | Traffic rules (red lights, stop signs) |
-|---|---|---|
-| `no_rule` | none | observed, not enforced |
-| `only_rule` | none | enforced |
-| `full_traffic` | 15 autopilot cars, 20 pedestrians | enforced |
+---
 
-**Observation (79 values, 10 Hz)** — what a car's own sensors, HD map and navigation would
-provide: speed, speed limit, previous steering,
-yaw rate, longitudinal acceleration; the next maneuver (left / right / straight) and its
-distance; lanes to the left and right; the next traffic light (red / yellow / green) or stop
-sign along the route and the distance to its stop line; a front sensor (nearest car,
-pedestrian or parked car on the path: distance and closing speed); lateral offset and heading
-error; left / right / rear radar; side clearance to roadside obstacles; lane-line positions and
-types from 0 to 50 m ahead.
+## Table of Contents
 
-**Action (2 values in [-1, 1]):** steering, and one pedal value (> 0 throttle, < 0 brake).
+- [Project Overview](#1-project-overview)
+- [Simulation Environment](#2-simulation-environment)
+- [Methodology](#3-methodology)
+- [Experimental Results](#4-experimental-results)
+- [Driving Demonstrations](#5-driving-demonstrations)
+- [Repository Structure](#6-repository-structure)
+- [How to Run the Project](#7-how-to-run-the-project)
+- [Future Improvements](#8-future-improvements)
+- [Collaborators](#9-collaborators)
 
-**Reward (per 10 Hz step).** The main term rewards driving at a *target speed*: the speed
-limit, falling smoothly before a red light (or a yellow the car can still stop for) and a stop
-sign, and behind a slower car or pedestrian. Speeding above the target counts double; in the
-last 2 m before a red line any speed is penalised steeply, so creeping over the line does not
-pay. Further terms: lane-centre and heading cost, crossing a solid line, a one-time bonus for a
-correct stop and for driving off again after it, a time-to-collision and close-gap penalty
-behind a leader, a comfort cost on jerky steering and acceleration, and a small cost for
-standing far back from a red light. Episode ends: goal `+min(100, 40 + 0.1 * route length m)`;
-collision -20 to -50 by impact strength; off road / wrong way -30; wrong road -25; red light or
-stop sign violation -40; stuck -15. All constants are at the top of `carla-rl/carla_env.py`.
+---
 
-**Policies (our PPO, PyTorch).** All three share the PPO trainer (clipped objective, GAE,
-value clipping, linear learning-rate decay, entropy bonus, KL early stop, observation
-normalisation) and differ only in the network:
+## 1. Project Overview
 
-| Model | Network | File |
-|---|---|---|
-| MLP | separate 256x256 actor and critic MLPs | `train_mlp.py` |
-| LSTM | per-frame encoder + LSTM (128), trained on 64-step sequences | `train_lstm.py` |
-| Stacked | the last 4 observations, per-frame encoder (128) + attention over the frames | `train_stacked.py` |
+This project investigates Deep Reinforcement Learning (DRL) for safe
+and adaptive autonomous driving in urban environments using the CARLA
+simulator.
 
-**Sensor noise.** To make the observations realistic, `OBS_NOISE` adds small Gaussian errors
-to every measurement (speed, gyro, IMU, radar and camera distances, lane-line positions) and
-momentary misdetections of 0/1 information: a traffic light not seen for 1-3 steps (~2% of
-steps), red read as yellow, a radar target missed for a step, a dashed line read as solid, a
-lane count off by one. Only the observation is noisy; the reward and the rules use the true
-state. Route, speed limit and the car's own previous command stay exact.
+We developed a custom implementation of Proximal Policy Optimization
+(PPO) in PyTorch and compared three neural network architectures:
 
-**Imperfect traffic.** In all trained runs the other road users follow the rules: the
-autopilot cars stop at every red light and stop sign, drive below the speed limit and keep a
-20 m gap; 10% of the pedestrians cross roads outside crossings, all at walking speed.
-`IMPERFECT_TRAFFIC` (off by default, in the trainers and `evaluate.py`; files get the
-`_imperfect` suffix) gives them everyday mistakes through CARLA's own Traffic Manager and
-pedestrian settings: each car runs a red light with a 3% chance and a stop sign with 5%,
-drives between 15% above and 30% below the limit, changes lanes without need (5%) and keeps
-an 8-20 m gap; 30% of the pedestrians cross anywhere and 20% of them run (2.5 m/s). It only
-matters with traffic (`full_traffic`).
+- **Multilayer Perceptron (MLP)**
+- **Long Short-Term Memory (LSTM)**
+- **Frame-Stacked Attention**
 
-## 2. Setup
+The primary objective is to investigate how neural network architecture,
+environmental complexity, temporal information, and sensor uncertainty
+influence autonomous navigation, traffic rule compliance, and driving
+performance.
 
-The code was developed and run on Explorer (Rocky Linux, Slurm, Apptainer, Python 3.12). The
-CARLA server and the Python client must run on the same machine (here: in the same Slurm job).
+### Project Highlights
 
-1. Clone the repository (the commands below assume `~/carla-autonomous-driving`).
-2. CARLA server image (8 GB, not in the repository):
-   ```bash
-   cd ~/carla-autonomous-driving/carla
-   apptainer pull carla-0.9.16.sif docker://carlasim/carla:0.9.16
-   ```
-3. Python environment:
-   ```bash
-   cd ~/carla-autonomous-driving/carla-rl
-   module load anaconda3/2024.06          # Python 3.12 on Explorer
-   python3 -m venv env
-   source env/bin/activate
-   pip install -r ../requirements.txt
-   ```
-   `carla-rl/agents/` is third-party code: the route planner from CARLA's own
-   `PythonAPI/carla/agents` package (MIT license), copied unchanged from the 0.9.16 image
-   because the `carla` pip package does not include it (see `carla-rl/agents/README.md`).
-4. Check the installation (no CARLA server needed):
-   ```bash
-   cd ~/carla-autonomous-driving/carla-rl/tests
-   python run_all.py          # one PASS/FAIL line per test file; -v shows each test's checks
-   ```
+| Metric | Value |
+|---|---:|
+| Policy Architectures | 3 |
+| Driving Scenarios | 3 |
+| Sensor Configurations | 2 |
+| Total Trained Models | 18 |
+| Training Steps per Model | 500,000 |
+| Total Training Steps | 9,000,000 |
+| Observation Dimensions | 79 |
+| Continuous Action Dimensions | 2 |
+| Best Full-Traffic Route Completion | **96.7%** |
 
-CARLA runs without rendering (`-nullrhi`), so training needs only CPU nodes; they must
-support AVX2 (`--constraint="haswell|broadwell|skylake_avx512|cascadelake"`). Only one CARLA
-server can run per node (port 2000); the scripts below take care of that.
+The best-performing full-traffic configuration, Frame-Stacked Attention
+trained and evaluated with sensor noise, completed 29 out of 30 routes
+without any red-light or stop-sign violations.
 
-## 3. Reproducing the results
+---
 
-**Train** the three models of one mode, each in its own 4-CPU Slurm job on its own node
-(CARLA is started in the job, then the trainer):
+## 2. Simulation Environment
 
-```bash
-cd ~/carla-autonomous-driving/carla && mkdir -p logs
-setsid nohup ./submit_runs.sh no_rule      01:00:00       > logs/submit_no_rule.out 2>&1 &
-setsid nohup ./submit_runs.sh only_rule    02:00:00       > logs/submit_only_rule.out 2>&1 &
-setsid nohup ./submit_runs.sh full_traffic 04:00:00       > logs/submit_traffic.out 2>&1 &
-setsid nohup ./submit_runs.sh no_rule      01:00:00 noise > logs/submit_no_rule_noise.out 2>&1 &
-setsid nohup ./submit_runs.sh only_rule    02:00:00 noise > logs/submit_only_rule_noise.out 2>&1 &
-setsid nohup ./submit_runs.sh full_traffic 04:00:00 noise > logs/submit_traffic_noise.out 2>&1 &
-```
+### 2.1. CARLA & Town10HD_Opt
 
-The last three lines train with sensor noise (18 runs in total). Each run trains 500k steps
-from scratch (about 0.5-2 h depending on the mode and model).
-Outputs, written in `carla-rl/` while training and moved to `results/<name>/` (repository root) when the
-run finishes (`<name>` = `<mode>_<model>[_noise]`, mode `full_traffic` is named `traffic`):
+The project uses CARLA 0.9.16 and the Town10HD_Opt urban map, featuring
+multi-lane roads, intersections, traffic lights, stop signs, pedestrian
+crossings, and dynamic traffic participants.
 
-| File | Content |
+![CARLA Urban Simulation Environment](./assets/simulation_environment.webp)
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./assets/Town10HD_Opt_topdown.webp" width="100%" alt="Town10HD Opt Top-Down View">
+      <br>
+      <b>Town10HD_Opt — Top-Down View</b>
+    </td>
+    <td align="center" width="50%">
+      <img src="./assets/Town10HD_Opt_roadmap.webp" width="100%" alt="Town10HD Opt Road Network">
+      <br>
+      <b>Road Network Representation</b>
+    </td>
+  </tr>
+</table>
+
+| Environment Property | Configuration |
 |---|---|
-| `<name>_0k-500k.pt` | final model (weights, optimizer state, observation normaliser) |
-| `<name>.jsonl` | one line per 2048-step update: episode outcomes, reward terms, PPO statistics, `last25k/*` success rates |
-| `<name>.log` | training log, with one `[fail]` line per failed episode (where, why, speed, light ahead; for collisions what was hit and from which side) |
-| `checkpoints/` | a checkpoint every 10k steps (not in the repository) |
+| Simulator | CARLA 0.9.16 |
+| Primary Training Map | Town10HD_Opt |
+| Agent Control Frequency | 10 Hz |
+| Route Length | 60–600 m |
+| Traffic Lights | 15 |
+| Stop Signs | 3 |
+| Maximum Episode Duration | 300 seconds |
+| Navigation | Waypoint-based route following |
 
-A single run inside an existing job, or continuing a model (`--resume`, adds `--steps` more):
+### 2.2. Driving Scenarios
+
+Three driving scenarios are used to investigate autonomous driving
+performance under increasing environmental complexity.
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/lane_navigation.webp" width="100%" alt="No Rule Scenario">
+      <br>
+      <b>No Rule</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/traffic_rules.webp" width="100%" alt="Only Rule Scenario">
+      <br>
+      <b>Only Rule</b>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/dynamic_traffic.webp" width="100%" alt="Full Traffic Scenario">
+      <br>
+      <b>Full Traffic</b>
+    </td>
+  </tr>
+</table>
+
+| Configuration | No Rule | Only Rule | Full Traffic |
+|---|:---:|:---:|:---:|
+| Route Navigation | Yes | Yes | Yes |
+| Traffic Rule Observation | Yes | Yes | Yes |
+| Traffic Rule Enforcement | No | Yes | Yes |
+| Autopilot Vehicles | 0 | 0 | 15 |
+| Pedestrians | 0 | 0 | 20 |
+| Optional Sensor Noise | Yes | Yes | Yes |
+
+- **No Rule:** Lane keeping, route following, and intersection
+  navigation without traffic rule enforcement.
+
+- **Only Rule:** Navigation with mandatory traffic light and stop
+  sign compliance, without dynamic traffic.
+
+- **Full Traffic:** Navigation with traffic regulations, vehicles,
+  pedestrians, collision avoidance, and adaptive speed control.
+
+---
+
+## 3. Methodology
+
+### 3.1. Reinforcement Learning & PPO
+
+The autonomous driving task is formulated as a sequential
+decision-making problem in which the agent observes the environment,
+selects continuous control actions, and receives rewards.
+
+Our custom PPO implementation includes:
+
+- Actor-critic neural networks
+- Clipped policy objective and value clipping
+- Generalized Advantage Estimation (GAE)
+- Observation normalization
+- Entropy regularization
+- Linear learning-rate decay
+- KL-based early stopping
+
+```mermaid
+flowchart TD
+    A["CARLA Environment"]
+    B["79-Dimensional Observation"]
+    C["Optional Sensor Noise"]
+    D["Observation Normalization"]
+    E["Actor-Critic Policy"]
+    F["Steering and Throttle / Brake"]
+    G["Reward and Episode Termination"]
+    H["Rollout Buffer"]
+    I["Custom PPO Trainer"]
+
+    A --> B
+    B --> C
+    C --> D
+    D --> E
+    E --> F
+    F --> A
+    A --> G
+    D --> H
+    E --> H
+    G --> H
+    H --> I
+    I -. Policy Update .-> E
+```
+
+Each training run uses one of the three available policy architectures.
+
+### 3.2. Observation, Action & Reward
+
+**Observation Space**
+
+The agent receives 79 numerical features at a frequency of 10 Hz.
+
+| Category | Information |
+|---|---|
+| Vehicle State | Speed, speed limit, steering, yaw rate, acceleration |
+| Navigation | Upcoming maneuver and distance |
+| Traffic Rules | Traffic light state, stop signs, distance to stop line |
+| Lane Information | Lateral offset, heading error, lane positions and types |
+| Surrounding Traffic | Object distance and relative closing speed |
+| Radar & Clearance | Front, rear, and side information |
+
+The policy operates on structured numerical observations rather than
+raw RGB camera images.
+
+**Action Space**
+
+The agent produces two continuous control values in the range [-1, 1].
+
+| Action | Description |
+|---|---|
+| Steering | Controls lateral vehicle movement |
+| Pedal | Positive values apply throttle; negative values apply braking |
+
+**Reward Function**
+
+The reward function encourages safe navigation, appropriate driving
+speed, traffic rule compliance, and smooth vehicle control.
+
+| Reward Component | Purpose |
+|---|---|
+| Target Speed | Adapt speed to road limits and surrounding conditions |
+| Lane Position | Maintain lane center and correct heading |
+| Traffic Compliance | Encourage correct stops and penalize violations |
+| Collision Avoidance | Penalize unsafe gaps and low time-to-collision |
+| Driving Comfort | Reduce abrupt steering and acceleration |
+| Goal Completion | Reward successful route completion |
+
+<details>
+<summary><b>Episode termination rewards and penalties</b></summary>
+
+<br>
+
+| Episode Outcome | Reward / Penalty |
+|---|---:|
+| Goal Completion | min(100, 40 + 0.1 × route length in meters) |
+| Collision | -20 to -50 |
+| Off-Road / Wrong Way | -30 |
+| Wrong Road | -25 |
+| Red-Light Violation | -40 |
+| Stop-Sign Violation | -40 |
+| Stuck | -15 |
+
+Episodes also terminate after reaching the 300-second time limit.
+Traffic rule violations terminate episodes when rule enforcement
+is enabled.
+
+All reward constants are defined in
+[`carla-rl/carla_env.py`](carla-rl/carla_env.py).
+
+</details>
+
+### 3.3. Policy Architectures
+
+All three architectures use the custom PPO training framework but
+differ in how they process observations and temporal information.
+
+| Architecture | Network Design | Temporal Information |
+|---|---|---|
+| MLP | Separate 256 × 256 actor and critic networks | Current observation |
+| LSTM | Frame encoder + 128-unit LSTM | Recurrent memory |
+| Frame-Stacked Attention | 128-dimensional frame encoder + attention | Last 4 observations |
+
+The LSTM is trained on 64-step sequences, while Frame-Stacked
+Attention processes the four most recent observations to capture
+short-term temporal dependencies.
+
+### 3.4. Sensor Noise & Traffic Behavior
+
+Each architecture is trained with and without simulated sensor noise
+to investigate robustness under measurement uncertainty.
+
+Sensor noise includes:
+
+- Gaussian measurement errors
+- Temporary traffic light and radar misdetections
+- Incorrect lane-line classifications
+- Errors in perceived distances and lane counts
+
+Noise affects only the observations. Reward computation and traffic
+rule enforcement use the true simulator state.
+
+The environment also supports an optional `IMPERFECT_TRAFFIC`
+configuration, introducing inconsistent driving speeds, traffic
+violations, and unpredictable pedestrian behavior.
+
+Imperfect traffic was not enabled during the reported training runs.
+
+---
+
+## 4. Experimental Results
+
+### 4.1. Experimental Setup
+
+All 18 model configurations were trained from scratch using
+Northeastern University's Explorer HPC cluster.
+
+| Parameter | Configuration |
+|---|---|
+| Architectures | MLP, LSTM, Frame-Stacked Attention |
+| Driving Scenarios | No Rule, Only Rule, Full Traffic |
+| Sensor Noise | Enabled / Disabled |
+| Training Runs | 18 |
+| Training Steps per Run | 500,000 |
+| Training Seeds | One per configuration |
+| Training Hardware | CPU-based HPC nodes |
+| Simulation Mode | Headless |
+| Evaluation Policy | Deterministic |
+| Reported Evaluation Routes | 30 per model in Town10 |
+
+Models are evaluated on fixed random routes with consistent initial
+traffic-light phases and their corresponding training conditions.
+
+### 4.2. Training Performance
+
+![Training Goal Completion Performance](./assets/training_goal_completion.webp)
+
+*Training performance across architectures, driving scenarios, and sensor configurations.*
+
+Goal completion rates over the final 25,000 training steps:
+
+| Scenario | MLP | MLP + Noise | LSTM | LSTM + Noise | Stacked | Stacked + Noise |
+|---|---:|---:|---:|---:|---:|---:|
+| No Rule | 97% | **100%** | 88% | 67% | 91% | 86% |
+| Only Rule | **88%** | 64% | 63% | 44% | 70% | 77% |
+| Full Traffic | 70% | 54% | 43% | 9% | 50% | **77%** |
+
+MLP achieves strong performance without sensor noise, while
+Frame-Stacked Attention performs best among the noisy configurations
+during Only Rule and Full Traffic training.
+
+### 4.3. Deterministic Evaluation
+
+Each trained model is evaluated on 30 fixed random routes in Town10
+using deterministic actions without exploration.
+
+![Evaluation Episode Outcomes](./assets/evaluation_episode_outcomes.webp)
+
+*Evaluation outcomes across all 18 model configurations.*
+
+**Goal Completion — Without Sensor Noise**
+
+| Scenario | MLP | LSTM | Stacked Attention |
+|---|---:|---:|---:|
+| No Rule | **100%** | 93% | **100%** |
+| Only Rule | **97%** | 53% | 80% |
+| Full Traffic | **80%** | 47% | 60% |
+
+**Goal Completion — With Sensor Noise**
+
+| Scenario | MLP | LSTM | Stacked Attention |
+|---|---:|---:|---:|
+| No Rule | **100%** | 90% | **100%** |
+| Only Rule | 73% | **87%** | 60% |
+| Full Traffic | 60% | 20% | **97%** |
+
+### Best Full-Traffic Configuration
+
+| Metric | Result |
+|---|---:|
+| Architecture | Frame-Stacked Attention + Noise |
+| Completed Routes | 29 / 30 |
+| Goal Completion | **96.7%** |
+| Red-Light Violations | **0** |
+| Stop-Sign Violations | **0** |
+| Collisions | 1 |
+| Collision Rate | 3.3% |
+
+### 4.4. Comparative Analysis
+
+#### Sensor Noise Impact
+
+![Sensor Noise Impact](./assets/sensor_noise_impact.webp)
+
+In full-traffic evaluation, the noisy MLP and LSTM configurations
+achieve lower goal completion rates than their noise-free
+counterparts, while Frame-Stacked Attention improves from 60% to
+97% under the corresponding noisy training and evaluation conditions.
+
+This suggests that short-term temporal information may help the
+agent handle temporary sensor misdetections.
+
+<details>
+<summary><b>Junction Navigation Performance</b></summary>
+
+<br>
+
+![Junction Maneuver Performance](./assets/junction_maneuver_performance.webp)
+
+The best full-traffic configuration successfully completed 92 out
+of 93 attempted junction maneuvers.
+
+| Maneuver | Success Rate |
+|---|---:|
+| Left Turn | 100% (15/15) |
+| Straight | 97.5% (39/40) |
+| Right Turn | 100% (38/38) |
+| Overall | **98.9% (92/93)** |
+
+</details>
+
+<details>
+<summary><b>Training vs. Evaluation Performance</b></summary>
+
+<br>
+
+![Training vs Evaluation Performance](./assets/training_vs_evaluation.webp)
+
+This figure compares goal completion during the final 25,000 training
+steps with deterministic evaluation performance.
+
+Training and evaluation use different exploration and route-sampling
+conditions, so their results should not be treated as directly
+equivalent.
+
+</details>
+
+<details>
+<summary><b>Route Length Analysis</b></summary>
+
+<br>
+
+![Route Length Performance](./assets/route_length_performance.webp)
+
+Longer routes are associated with lower goal completion rates in
+full-traffic scenarios.
+
+| Route Length | No Rule | Only Rule | Full Traffic |
+|---|---:|---:|---:|
+| Below 200 m | 98% | 85% | 74% |
+| 200–350 m | 97% | 71% | 60% |
+| Above 350 m | 97% | 72% | 52% |
+
+Results are pooled across all six configurations of each driving mode.
+
+</details>
+
+<details>
+<summary><b>Collision Analysis</b></summary>
+
+<br>
+
+![Collision Type Analysis](./assets/collision_type_analysis.webp)
+
+Most observed collisions involve frontal interactions with vehicles
+or pedestrians. Frame-Stacked Attention trained with sensor noise
+records the fewest collisions in full-traffic evaluation.
+
+| Model | Collisions |
+|---|---:|
+| MLP | 2 / 30 |
+| MLP + Noise | 5 / 30 |
+| LSTM | 2 / 30 |
+| LSTM + Noise | 5 / 30 |
+| Stacked Attention | 6 / 30 |
+| Stacked Attention + Noise | **1 / 30** |
+
+</details>
+
+### Key Findings
+
+- MLP performs best or ties for best across all three noise-free
+  evaluation scenarios.
+- Frame-Stacked Attention achieves 96.7% goal completion in noisy
+  full-traffic evaluation.
+- LSTM generally struggles with complex traffic and sensor uncertainty.
+- Short-term temporal information may improve robustness to temporary
+  sensor misdetections.
+- Environmental complexity, collision avoidance, and longer routes
+  remain important challenges.
+
+These results are based on single-seed training runs and 30-route
+evaluations and should not be interpreted as a general guarantee
+of autonomous driving safety.
+
+---
+
+
+## 5. Driving Demonstrations
+
+The following demonstrations show autonomous driving performance
+and a representative failure case in the full-traffic environment.
+
+### Representative Collision Case
+
+![Collision and Failure Analysis](./assets/collision_demo.gif)
+
+The successful navigation GIF is shown at the top of this README.
+
+### Full Evaluation Videos
+
+| Episode | Description | Video |
+|---|---|:---:|
+| Episode 30 | Successful 502-meter route | [Watch Video](selected_videos/Town10HD_Opt_ep30_goal.mp4) |
+| Episode 21 | Successful urban navigation | [Watch Video](selected_videos/Town10HD_Opt_ep21_goal.mp4) |
+| Episode 10 | Successful route completion | [Watch Video](selected_videos/Town10HD_Opt_ep10_goal.mp4) |
+| Episode 11 | Successful route completion | [Watch Video](selected_videos/Town10HD_Opt_ep11_goal.mp4) |
+| Episode 07 | Representative collision case | [Watch Video](selected_videos/Town10HD_Opt_ep07_collision.mp4) |
+
+All recordings were captured during the evaluation of the
+full-traffic MLP model.
+
+---
+
+
+## 6. Repository Structure
+
+```text
+carla-autonomous-driving/
+│
+├── assets/                     # README images and figures
+├── results/                    # Trained models and evaluation results
+├── selected_videos/            # Driving demonstrations
+│
+├── carla/                      # CARLA and HPC execution scripts
+│   ├── start_carla_cpu.sh
+│   ├── start_carla.sh
+│   ├── start_all_cpu.sh
+│   ├── start_all.sh
+│   ├── carla_common.sh
+│   ├── start_train_cpu_keep.sh
+│   ├── submit_runs.sh
+│   ├── run_with_noise.py
+│   ├── move_to_results.sh
+│   └── monitor/
+│
+├── carla-rl/                   # Reinforcement learning implementation
+│   ├── carla_env.py            # Environment and reward function
+│   ├── train_mlp.py            # PPO trainer and MLP policy
+│   ├── train_lstm.py           # LSTM policy
+│   ├── train_stacked.py        # Frame-Stacked Attention policy
+│   ├── evaluate.py            # Deterministic evaluation
+│   ├── spawn_vehicle.py       # Vehicle initialization
+│   ├── hero.py                # Ego vehicle utilities
+│   ├── live_view.py           # Live camera visualization
+│   ├── agents/                # CARLA route planner
+│   └── tests/                 # Offline implementation tests
+│
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## 7. How to Run the Project
+
+The project was developed on Northeastern University's Explorer HPC
+cluster using Rocky Linux, Slurm, Apptainer, and Python 3.12.
+
+Training runs in headless mode on CPU nodes. GPU resources are used
+for rendered simulation and video recording.
+
+### Step 1: Clone the Repository
 
 ```bash
-cd ~/carla-autonomous-driving/carla-rl && source env/bin/activate
-python -u train_mlp.py --mode only_rule --steps 500000 --no-render
-python -u train_mlp.py --mode only_rule --steps 300000 --no-render \
-    --resume ../results/only_rule_mlp/only_rule_mlp_0k-500k.pt
-python -u ../carla/run_with_noise.py train_lstm.py --mode no_rule --steps 500000 --no-render
+cd ~
+git clone https://github.com/mtakefront/carla-autonomous-driving.git
+cd carla-autonomous-driving
 ```
 
-**Evaluate** a trained model deterministically (mean action, no exploration) on 50 fixed
-random routes — the same routes and traffic-light phases for every model: 30 in Town10 (the
-training map) and 10 each in Town01 and Town02, two maps the models have never seen:
+### Step 2: Set Up CARLA
+
+Download the CARLA 0.9.16 container using Apptainer.
 
 ```bash
-python evaluate.py --mode only_rule --no-render              # MLP, newest ../results/only_rule_mlp/*.pt
-python evaluate.py --mode only_rule --lstm --no-render       # LSTM
-python evaluate.py --mode full_traffic --stacked --tag noise --no-render   # noisy stacked model
-python evaluate.py --mode only_rule --towns Town10HD:50 --no-render   # only Town10
-python evaluate.py --mode only_rule --towns Town10HD:3 --video      # videos (GPU job)
+cd ~/carla-autonomous-driving/carla
+
+apptainer pull carla-0.9.16.sif \
+  docker://carlasim/carla:0.9.16
 ```
 
-`--model <file.pt>` evaluates a given model file (for example a checkpoint of your own run)
-instead of the run's final model. It prints, per town, how each episode ended, the pass rate
-per junction maneuver, driving (speed, time, distance from the lane center), rule behaviour
-(where it stops for a red, illegal line crossings), comfort (steering change, jerk), the last
-2 s before every failure and a breakdown of collisions (vehicle / pedestrian / static object,
-front / rear / side). It appends one row per town (and one for all towns) to
-`results/<name>/eval_<name>.csv` and one row per episode to
-`results/<name>/eval_<name>_episodes.csv`. Set `OBS_NOISE = True` at the top of `evaluate.py`
-(or run it through `../carla/run_with_noise.py`) to evaluate with sensor noise. With `--video`
-(in a GPU job, without `--no-render`) every episode is also recorded from a chase camera to
-`results/<name>/videos/<town>_ep<k>_<ending>.mp4`, with the speed, the next light or sign and
-the action on top. The other CARLA maps are not used: their map files lack most stop signs, so
-the environment would not see them.
+The CARLA server and Python client must run on the same machine.
+The provided HPC scripts handle server initialization and training
+within the same Slurm job.
 
-## 4. Code organization
-
-```
-README.md, requirements.txt
-results/<name>/                 trained models (<name>_<start>k-<end>k.pt), .jsonl and .log of every
-                                run (<name> = <mode>_<model>[_noise]; checkpoints not in git) and
-                                its evaluation (eval_<name>.csv, _episodes.csv, .log)
-selected_videos/                evaluation videos of the traffic MLP (see Results)
-carla/                          running CARLA and the training jobs on Explorer
-  start_carla_cpu.sh            CARLA server on a CPU node, no rendering
-  carla_common.sh               shared by the start_* scripts: paths, CARLA readiness check,
-                                hero spawn (one CARLA per node: they refuse a busy port 2000)
-  start_train_cpu_keep.sh       Slurm job body: CARLA + hero car + one training run
-  submit_runs.sh                submits the MLP, LSTM and stacked runs of a mode, one node each
-  run_with_noise.py             starts a trainer with sensor noise on (outputs get _noise)
-  move_to_results.sh            moves a finished run's files to results/<name>/
-  start_all_cpu.sh              interactive CPU job: CARLA + hero car, train by hand
-  start_carla.sh, start_all.sh  GPU node: CARLA with rendering + live camera view
-  monitor/progress.py           training progress per 10k steps, from the .jsonl logs
-  monitor/summary.py            one-line summary of every run (end, best, 100k/250k/500k)
-  monitor/heroes.py             lists the hero cars in a job's CARLA world (must be exactly one)
-  monitor/remove_stray.py       removes a stray parked hero car by actor id
-carla-rl/                       the reinforcement-learning code
-  carla_env.py                  Gymnasium environment: routes, observation, sensor noise,
-                                reward, traffic rules, termination, collision logging
-  train_mlp.py                  PPO trainer (rollout buffer, GAE, update, logging,
-                                checkpoints) + the MLP actor-critic
-  train_lstm.py                 LSTM actor-critic + sequence-based PPO update
-  train_stacked.py              4-frame stack + attention actor-critic
-  evaluate.py                   deterministic evaluation on fixed routes and towns: CSV
-                                metrics, failure report, optional video per episode
-  spawn_vehicle.py, hero.py     spawn / find the ego car ("hero")
-  live_view.py                  browser camera stream (GPU mode only: a camera crashes CARLA
-                                when it runs without rendering)
-  agents/                       CARLA's route planner (third party, see Setup)
-  tests/                        offline tests (no CARLA server): reward scenarios, observation
-                                set, red-line term, sensor noise, collision logging, PPO
-                                buffer, MLP / LSTM / stacked training steps and checkpoints
-    helpers.py                  CARLA import stubs, fake CARLA objects, a CarlaEnv with the
-                                training settings, check() / finish()
-    run_all.py                  runs every test file and prints a summary
-```
-
-## Results
-
-All 18 models were trained for 500k steps from scratch, one seed each, and then evaluated
-deterministically.
-
-### Deterministic evaluation
-
-Each model drove the same 30 random routes in Town10 with its mean action (no exploration),
-in the conditions it was trained in: sensor noise only for the models trained with it, traffic
-only in `full_traffic`. Episode k starts with seed 12345 + k and with the traffic lights put back
-to their initial phase, so every model meets the same routes and lights:
+### Step 3: Install Dependencies
 
 ```bash
-python evaluate.py --mode <mode> [--lstm | --stacked] [--tag noise] --towns Town10HD:30 --no-render
+cd ~/carla-autonomous-driving/carla-rl
+
+module load anaconda3/2024.06
+
+python3 -m venv env
+source env/bin/activate
+
+pip install -r ../requirements.txt
 ```
 
-Per model, `results/<name>/eval_<name>.csv` holds the summary (endings, collision kinds,
-junction pass rates, speed, lane keeping, rule behaviour, comfort),
-`eval_<name>_episodes.csv` one row per episode and `eval_<name>.log` the full report with the
-last 2 s before every failure. With 30 episodes a goal share of ~70% is known to about ±8
-points.
+Verify the installation using the offline tests:
 
-Each cell: **goal / red light / stop sign / collision / off road or wrong lane** (% of episodes;
-`no_rule` does not enforce lights and signs).
+```bash
+cd ~/carla-autonomous-driving/carla-rl/tests
+python run_all.py
+```
 
-**Without sensor noise**
+### Step 4: Train the Models
 
-| Mode | MLP | LSTM | Stacked |
-|---|---|---|---|
-| no_rule | **100** / – / – / 0 / 0 | 93 / – / – / 0 / 7 | **100** / – / – / 0 / 0 |
-| only_rule | **97** / 0 / 0 / 0 / 0 ¹ | 53 / 37 / 10 / 0 / 0 | 80 / 13 / 0 / 0 / 3 ¹ |
-| full_traffic | **80** / 7 / 7 / 7 / 0 | 47 / 27 / 0 / 7 / 20 | 60 / 7 / 7 / 20 / 3 ² |
+The following commands assume a running CARLA server and an
+initialized ego vehicle in the current job.
 
-**With sensor noise**
+```bash
+cd ~/carla-autonomous-driving/carla-rl
+source env/bin/activate
+```
 
-| Mode | MLP | LSTM | Stacked |
-|---|---|---|---|
-| no_rule | **100** / – / – / 0 / 0 | 90 / – / – / 0 / 10 | **100** / – / – / 0 / 0 |
-| only_rule | 73 / 0 / 20 / 0 / 0 ² | **87** / 10 / 0 / 0 / 3 | 60 / 20 / 20 / 0 / 0 |
-| full_traffic | 60 / 20 / 3 / 17 / 0 | 20 / 33 / 17 / 17 / 13 | **97** / 0 / 0 / 3 / 0 |
+**MLP**
 
-¹ plus 3% time limit (route not finished in 300 s). ² plus 3-7% stuck.
+```bash
+python -u train_mlp.py \
+  --mode only_rule --steps 500000 --no-render
+```
 
-Observations:
-- Without rules every model drives its routes (90-100%); the rules and the traffic make the
-  difference.
-- Without noise the MLP is the best model in every mode (tied with the stacked model in
-  `no_rule`; 97% in `only_rule`, 80% in traffic).
-- The frame-stacked attention model trained with noise is the best traffic driver: 97% of the
-  routes, one collision in 30 episodes, no red-light or stop-sign violation. Seeing the last 4
-  observations probably lets it bridge momentary misdetections such as a red light missed for
-  1-3 steps.
-- The LSTM is the weakest model in most settings: without noise it runs many red lights in
-  `only_rule` (37%), and with noise in traffic it completes only 20% of the routes. Its
-  exception is `only_rule` with noise (87%, the best there).
-- Most traffic collisions are frontal: the car does not stop in time behind a car or a
-  pedestrian.
+**LSTM**
 
-Videos of the traffic MLP from the evaluation (chase camera, with speed, next light or sign
-and action on top) are in [`selected_videos/`](selected_videos/): a side collision with another
-car ([`Town10HD_Opt_ep07_collision.mp4`](selected_videos/Town10HD_Opt_ep07_collision.mp4)) and
-the four longest routes it completed
-([`ep30`](selected_videos/Town10HD_Opt_ep30_goal.mp4), 502 m;
-[`ep21`](selected_videos/Town10HD_Opt_ep21_goal.mp4);
-[`ep10`](selected_videos/Town10HD_Opt_ep10_goal.mp4);
-[`ep11`](selected_videos/Town10HD_Opt_ep11_goal.mp4)).
+```bash
+python -u train_lstm.py \
+  --mode only_rule --steps 500000 --no-render
+```
 
-### Training statistics
+**Frame-Stacked Attention**
 
-The share of episodes over the last 25k training steps (stochastic policy, so lower than the
-deterministic evaluation) at 500k, and in brackets the best goal share reached up to 500k.
-Values at the end of training move by about ±10 points from one 25k window to the next.
+```bash
+python -u train_stacked.py \
+  --mode full_traffic --steps 500000 --no-render
+```
 
-Each cell: **goal / red light / collision / off road or wrong lane** (% of episodes).
+**Training with Sensor Noise**
 
-**Without sensor noise**
+```bash
+python -u ../carla/run_with_noise.py \
+  train_lstm.py --mode no_rule --steps 500000 --no-render
+```
 
-| Mode | MLP | LSTM | Stacked |
-|---|---|---|---|
-| no_rule | 97 / – / 2 / 2 (best 100%) | 88 / – / 0 / 12 (92%) | 91 / – / 7 / 2 (97%) |
-| only_rule | 88 / 8 / 0 / 5 (97%) | 63 / 18 / 2 / 14 (63%) | 70 / 15 / 4 / 11 (83%) |
-| full_traffic | 70 / 18 / 9 / 0 (86%) | 43 / 8 / 16 / 24 (72%) | 50 / 7 / 23 / 18 (74%) |
+Available driving modes:
 
-**With sensor noise** (`OBS_NOISE`, see section 1)
+| Argument | Scenario |
+|---|---|
+| `no_rule` | Navigation without rule enforcement |
+| `only_rule` | Navigation with traffic regulations |
+| `full_traffic` | Dynamic traffic and rule enforcement |
 
-| Mode | MLP | LSTM | Stacked |
-|---|---|---|---|
-| no_rule | 100 / – / 0 / 0 (best 100%) | 67 / – / 0 / 33 (84%) | 86 / – / 5 / 8 (98%) |
-| only_rule | 64 / 11 / 2 / 0 (72%) ¹ | 44 / 42 / 2 / 10 (70%) | 77 / 12 / 4 / 4 (79%) |
-| full_traffic | 54 / 25 / 16 / 5 (81%) | 9 / 33 / 12 / 37 (11%) | 77 / 14 / 7 / 2 (81%) |
+<details>
+<summary><b>Run all 18 configurations on Explorer HPC</b></summary>
 
-¹ plus 21% stop-sign violations (0% without noise).
+<br>
 
-**Goal share without → with sensor noise**
+```bash
+cd ~/carla-autonomous-driving/carla
+mkdir -p logs
 
-| Mode | MLP | LSTM | Stacked |
-|---|---|---|---|
-| no_rule | 97 → 100 | 88 → 67 | 91 → 86 |
-| only_rule | 88 → 64 | 63 → 44 | 70 → 77 |
-| full_traffic | 70 → 54 | 43 → 9 | 50 → 77 |
+setsid nohup ./submit_runs.sh no_rule 01:00:00 \
+  > logs/submit_no_rule.out 2>&1 &
 
-Observations from training:
-- Without noise the MLP is the best model in every mode.
-- The frame-stacked attention model is the most robust to sensor noise: with noise it is the
-  best model in `only_rule` and `full_traffic`. Seeing the last 4 observations lets it bridge
-  momentary misdetections such as a red light missed for 1-3 steps.
-- The MLP has no memory: it is unaffected by noise when there are no rules, but momentary
-  misdetections of lights and signs hurt rule following (stop-sign violations 0% → 21%).
-- The LSTM is hurt most by noise and fails in noisy traffic.
+setsid nohup ./submit_runs.sh only_rule 02:00:00 \
+  > logs/submit_only_rule.out 2>&1 &
 
-Generative AI tools were used in this project to assist with coding and debugging.
+setsid nohup ./submit_runs.sh full_traffic 04:00:00 \
+  > logs/submit_traffic.out 2>&1 &
+
+setsid nohup ./submit_runs.sh no_rule 01:00:00 noise \
+  > logs/submit_no_rule_noise.out 2>&1 &
+
+setsid nohup ./submit_runs.sh only_rule 02:00:00 noise \
+  > logs/submit_only_rule_noise.out 2>&1 &
+
+setsid nohup ./submit_runs.sh full_traffic 04:00:00 noise \
+  > logs/submit_traffic_noise.out 2>&1 &
+```
+
+Each submission trains the three architectures in separate
+CPU-based Slurm jobs.
+
+CPU nodes must support AVX2. Each CARLA server requires its own
+node in the provided workflow because it uses port 2000.
+
+</details>
+
+<details>
+<summary><b>Resume training from a saved model</b></summary>
+
+<br>
+
+```bash
+python -u train_mlp.py \
+  --mode only_rule \
+  --steps 300000 \
+  --no-render \
+  --resume ../results/only_rule_mlp/only_rule_mlp_0k-500k.pt
+```
+
+The `--steps` argument specifies additional training steps when
+resuming from a saved model.
+
+</details>
+
+### Step 5: Evaluate the Models
+
+From `carla-rl/`, with the Python environment activated and the
+CARLA server and ego vehicle initialized:
+
+```bash
+# MLP
+python evaluate.py --mode only_rule --no-render
+
+# LSTM
+python evaluate.py --mode only_rule --lstm --no-render
+
+# Frame-Stacked Attention
+python evaluate.py --mode full_traffic --stacked --no-render
+```
+
+Reproduce the reported 30-route Town10 evaluation:
+
+```bash
+python evaluate.py \
+  --mode only_rule \
+  --towns Town10HD:30 \
+  --no-render
+```
+
+Evaluate Frame-Stacked Attention with sensor noise:
+
+```bash
+python -u ../carla/run_with_noise.py evaluate.py \
+  --mode full_traffic \
+  --stacked \
+  --tag noise \
+  --towns Town10HD:30 \
+  --no-render
+```
+
+The evaluation script also supports Town01 and Town02 for
+generalization testing on unseen maps.
+
+**Record Driving Videos**
+
+Run the following command in a GPU job with rendering enabled:
+
+```bash
+python evaluate.py \
+  --mode only_rule \
+  --towns Town10HD:3 \
+  --video
+```
+
+### Output Files
+
+Training and evaluation outputs are stored in `results/<name>/`.
+
+| File | Description |
+|---|---|
+| `*.pt` | Saved model weights and training state |
+| `*.jsonl` | Training statistics and reward components |
+| `*.log` | Training and evaluation logs |
+| `eval_*.csv` | Evaluation summary |
+| `eval_*_episodes.csv` | Individual episode results |
+| `videos/` | Recorded evaluation episodes |
+
+---
+
+## 8. Future Improvements
+
+- **Multi-Seed Experiments:** Repeat training with different random
+  seeds to improve statistical reliability.
+- **Generalization:** Evaluate policies on unseen maps and more
+  diverse road layouts.
+- **Imperfect Traffic:** Investigate robustness against unpredictable
+  drivers and pedestrians.
+- **Collision Avoidance:** Improve braking behavior and safe
+  following distances.
+- **Temporal Architectures:** Explore alternative attention mechanisms
+  and observation history lengths.
+- **Sensor Robustness:** Evaluate different levels and types of
+  sensor uncertainty.
+- **Extended Training:** Investigate whether longer training improves
+  navigation in complex traffic environments.
+
+---
+
+## 9. Collaborators
+
+This project was developed as part of CS5100 — Foundations of
+Artificial Intelligence at Northeastern University.
+
+| Team Member |
+|---|
+| Ömer Mert Şahin |
+| Mehmet Önal |
+| Zhenyu Xie |
+| Arnav Karnik |
+
+### References & Resources
+
+- [CARLA Simulator](https://carla.org/)
+- [CARLA Documentation](https://carla.readthedocs.io/)
+- [Proximal Policy Optimization Algorithms](https://arxiv.org/abs/1707.06347)
+- [Generalized Advantage Estimation](https://arxiv.org/abs/1506.02438)
+- [Deep Reinforcement Learning for Autonomous Driving: A Survey](https://doi.org/10.1109/TITS.2021.3054625)
+- [PyTorch](https://pytorch.org/)
+- [Gymnasium](https://gymnasium.farama.org/)
+
+### Acknowledgments
+
+This project uses Northeastern University's Explorer HPC
+infrastructure for model training and evaluation.
+
+The CARLA route planner included in `carla-rl/agents/` is
+third-party code from CARLA 0.9.16, distributed under the MIT license.
+
+Generative AI tools were used in this project to assist with
+coding and debugging.
+
+---
+
+<p align="center">
+  <b>CS5100 — Foundations of Artificial Intelligence</b>
+  <br>
+  Northeastern University · Fall 2026
+</p>
