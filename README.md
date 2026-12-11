@@ -804,8 +804,8 @@ Artificial Intelligence at Northeastern University.
 
 | Team Member |
 |---|
-| Ömer Mert Şahin |
-| Mehmet Önal |
+| Omer Mert Sahin |
+| Mehmet Onal |
 | Zhenyu Xie |
 | Arnav Karnik |
 
