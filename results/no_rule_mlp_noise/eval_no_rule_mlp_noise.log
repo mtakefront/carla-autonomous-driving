@@ -1,0 +1,74 @@
+run_with_noise: evaluate.py with OBS_NOISE=True
+observation noise: ON, imperfect traffic: off
+model ../results/no_rule_mlp_noise/no_rule_mlp_noise_0k-500k.pt (trained 500000 steps, obs_dim=79)
+
+=== Town10HD_Opt: 30 episodes
+episode   1: goal         294/ 298 m   38.3 s  27.6 km/h
+episode   2: goal         179/ 184 m   23.7 s  27.3 km/h
+episode   3: goal         304/ 309 m   38.3 s  28.6 km/h
+episode   4: goal         241/ 246 m   30.5 s  28.4 km/h
+episode   5: goal         483/ 488 m   60.8 s  28.8 km/h
+episode   6: goal         305/ 308 m   38.8 s  28.0 km/h
+episode   7: goal         424/ 428 m   53.1 s  28.8 km/h
+episode   8: goal         371/ 376 m   46.7 s  28.6 km/h
+episode   9: goal          92/  94 m   12.5 s  26.2 km/h
+episode  10: goal         165/ 169 m   21.0 s  28.1 km/h
+episode  11: goal         396/ 400 m   50.6 s  28.2 km/h
+episode  12: goal         222/ 226 m   28.3 s  28.4 km/h
+episode  13: goal         395/ 399 m   50.2 s  28.2 km/h
+episode  14: goal         287/ 292 m   35.7 s  28.8 km/h
+episode  15: goal         130/ 133 m   16.3 s  27.6 km/h
+episode  16: goal         196/ 200 m   24.9 s  28.2 km/h
+episode  17: goal         366/ 370 m   46.2 s  28.5 km/h
+episode  18: goal         331/ 335 m   42.0 s  28.4 km/h
+episode  19: goal          60/  64 m    8.3 s  25.8 km/h
+episode  20: goal         342/ 346 m   42.8 s  28.7 km/h
+episode  21: goal         374/ 377 m   47.4 s  28.3 km/h
+episode  22: goal         382/ 388 m   48.7 s  28.3 km/h
+episode  23: goal         389/ 392 m   48.2 s  28.5 km/h
+episode  24: goal         215/ 220 m   27.3 s  28.4 km/h
+episode  25: goal         164/ 168 m   21.4 s  27.4 km/h
+episode  26: goal          59/  64 m    8.8 s  24.7 km/h
+episode  27: goal         342/ 345 m   42.5 s  28.6 km/h
+episode  28: goal         288/ 291 m   37.5 s  28.1 km/h
+episode  29: goal          94/  99 m   12.5 s  27.1 km/h
+episode  30: goal         497/ 502 m   62.5 s  28.7 km/h
+
+30 episodes, deterministic policy, model ../results/no_rule_mlp_noise/no_rule_mlp_noise_0k-500k.pt in Town10HD_Opt
+endings: goal 30 (100%)
+  LEFT     passed 23/23  100%
+  RIGHT    passed 36/36  100%
+  STRAIGHT passed 35/35  100%
+
+route done (mean): 0.980   km driven: 8.4
+driving: mean speed 28.3 km/h, episode 35.53 s, time to goal 35.53 s, return 431.14, distance from the lane center 0.345 m
+rules: red-light stops 0.0/episode at  m from the line, stop bonuses 0.0/episode, go bonuses 0.0/episode, illegal line crossings 0.36/km
+comfort: |steering change| 0.1039 per step, jerk 3.75 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps     2  mean  31.6  p90  31.8  max  31.8
+  LEFT     next=none   steps   921  mean  29.7  p90  32.3  max  33.2
+  LEFT     next=red    steps   129  mean  30.4  p90  32.2  max  32.9
+  LEFT     next=yellow steps    12  mean  30.6  p90  31.0  max  31.2
+  RIGHT    next=green  steps    40  mean  28.9  p90  34.1  max  37.5
+  RIGHT    next=none   steps   702  mean  30.6  p90  32.6  max  35.8
+  RIGHT    next=red    steps   146  mean  31.1  p90  33.7  max  38.0
+  RIGHT    next=stop   steps    80  mean  30.5  p90  32.2  max  32.4
+  RIGHT    next=yellow steps    36  mean  32.9  p90  34.1  max  34.4
+  STRAIGHT next=green  steps   150  mean  29.7  p90  30.7  max  32.1
+  STRAIGHT next=none   steps  1216  mean  29.4  p90  30.9  max  35.8
+  STRAIGHT next=red    steps   160  mean  29.9  p90  31.7  max  33.8
+  STRAIGHT next=yellow steps    54  mean  30.5  p90  31.7  max  33.3
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  787 LEFT  steps  158  mean  29.7  p90  31.9
+  connector  939 RIGHT steps  120  mean  31.0  p90  33.2
+  connector   24 LEFT  steps   91  mean  30.8  p90  32.4
+  connector  655 RIGHT steps   82  mean  30.1  p90  31.1
+  connector  735 LEFT  steps   74  mean  29.3  p90  30.4
+  connector  172 LEFT  steps   72  mean  29.9  p90  32.4
+
+failures (0): last 2 s as (speed, next control, its distance, in junction, pedal)
+
+1 row(s) appended to ../results/no_rule_mlp_noise/eval_no_rule_mlp_noise.csv
+30 row(s) appended to ../results/no_rule_mlp_noise/eval_no_rule_mlp_noise_episodes.csv

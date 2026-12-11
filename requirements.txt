@@ -1,9 +1,9 @@
-# CUDA 12.6 build: runs on Explorer's CUDA 12.3 driver (CUDA 13 builds do not)
+# Python 3.12. The CUDA 12.6 torch build also runs on CPU-only nodes (training uses the CPU);
+# it is the newest build Explorer's CUDA 12.3 driver can run on GPU nodes.
 --extra-index-url https://download.pytorch.org/whl/cu126
-carla==0.9.16
-stable_baselines3==2.9.2
-gymnasium==1.4.0
+carla==0.9.16          # CARLA client (server: carla/carla-0.9.16.sif)
+gymnasium==1.4.0       # environment interface
 networkx==3.7          # CARLA's route planner (carla-rl/agents)
 numpy==2.5.4
-torch==2.14.1+cu126
-pillow==13.0.0
+torch==2.14.1+cu126    # PPO and the MLP / LSTM / stacked policies
+pillow==13.0.0         # camera images (carla-rl/live_view.py, evaluate.py --video)

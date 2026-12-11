@@ -1,0 +1,81 @@
+run_with_noise: evaluate.py with OBS_NOISE=True
+observation noise: ON, imperfect traffic: off
+model ../results/only_rule_lstm_noise/only_rule_lstm_noise_0k-500k.pt (trained 500000 steps, obs_dim=79, LSTM)
+
+=== Town10HD_Opt: 30 episodes
+episode   1: goal         294/ 298 m   43.3 s  24.6 km/h
+episode   2: goal         179/ 184 m   26.9 s  24.4 km/h
+episode   3: goal         305/ 309 m   50.4 s  21.8 km/h
+episode   4: goal         242/ 246 m   39.2 s  22.2 km/h
+episode   5: goal         485/ 488 m   76.5 s  23.0 km/h
+episode   6: goal         305/ 308 m   36.7 s  29.8 km/h
+[fail] red_light step=312 speed=2.4km/h vehicle=(4, -1) junction=False expected=[(4, -1), (476, -1), (515, -1)] route_dist=0.62m nearest_route_key=(4, -1) progress=250/428m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.0m state_for=6.7s red_seen=6.7s red_seen_from=22.1m
+episode   7: red_light    250/ 428 m   31.2 s  29.1 km/h
+episode   8: goal         371/ 376 m   71.0 s  18.9 km/h
+episode   9: goal          92/  94 m   18.3 s  18.1 km/h
+[fail] red_light step=146 speed=3.5km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=0.86m nearest_route_key=(20, 1) progress=47/169m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=8.7s red_seen=8.7s red_seen_from=6.4m
+episode  10: red_light     47/ 169 m   14.6 s  11.5 km/h
+episode  11: goal         396/ 400 m   67.2 s  21.3 km/h
+episode  12: goal         222/ 226 m   42.4 s  19.0 km/h
+episode  13: goal         395/ 399 m   64.9 s  22.0 km/h
+episode  14: goal         287/ 292 m   31.2 s  33.2 km/h
+episode  15: goal         130/ 133 m   13.7 s  33.1 km/h
+episode  16: goal         196/ 200 m   45.2 s  15.6 km/h
+episode  17: goal         366/ 370 m   57.8 s  22.8 km/h
+episode  18: goal         331/ 335 m   61.9 s  19.3 km/h
+episode  19: goal          60/  64 m    8.4 s  25.8 km/h
+episode  20: goal         342/ 346 m   69.7 s  17.7 km/h
+[fail] red_light step=268 speed=20.3km/h vehicle=(14, -1) junction=False expected=[(14, -1), (344, -1), (467, -1)] route_dist=1.36m nearest_route_key=(14, -1) progress=193/377m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.6m state_for=6.1s red_seen=4.5s red_seen_from=30.3m
+episode  21: red_light    194/ 377 m   26.8 s  26.0 km/h
+[fail] wrong_way step=157 speed=37.0km/h vehicle=(11, -1) junction=False expected=[(11, 1), (712, 1), (1, 1)] route_dist=1.83m nearest_route_key=(11, 1) progress=92/387m maneuver=RIGHT maneuver_dist=19m control=none
+episode  22: wrong_way     92/ 388 m   15.7 s  21.4 km/h
+episode  23: goal         388/ 392 m   81.6 s  17.1 km/h
+episode  24: goal         215/ 220 m   41.8 s  18.7 km/h
+episode  25: goal         164/ 168 m   33.3 s  17.8 km/h
+episode  26: goal          59/  64 m    8.7 s  24.9 km/h
+episode  27: goal         493/ 496 m   77.0 s  23.1 km/h
+episode  28: goal         288/ 291 m   57.2 s  18.4 km/h
+episode  29: goal          95/  99 m   36.6 s  10.0 km/h
+episode  30: goal         497/ 502 m   88.6 s  20.3 km/h
+
+30 episodes, deterministic policy, model ../results/only_rule_lstm_noise/only_rule_lstm_noise_0k-500k.pt in Town10HD_Opt
+endings: goal 26 (87%), red_light 3 (10%), wrong_way 1 (3%)
+  LEFT     passed 22/22  100%
+  RIGHT    passed 32/32  100%
+  STRAIGHT passed 31/34  91%
+
+route done (mean): 0.902   km driven: 7.8
+driving: mean speed 21.0 km/h, episode 44.59 s, time to goal 48.06 s, return 392.51, distance from the lane center 0.422 m
+rules: red-light stops 1.9/episode at 2.5 m from the line, stop bonuses 1.3/episode, go bonuses 1.3/episode, illegal line crossings 4.11/km
+comfort: |steering change| 0.0258 per step, jerk 2.96 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps    21  mean  35.7  p90  37.4  max  38.5
+  LEFT     next=none   steps   940  mean  28.3  p90  36.0  max  44.2
+  LEFT     next=red    steps   116  mean  28.4  p90  31.5  max  34.6
+  LEFT     next=yellow steps     9  mean  37.9  p90  39.5  max  39.9
+  RIGHT    next=green  steps    14  mean  18.3  p90  27.1  max  27.8
+  RIGHT    next=none   steps   683  mean  27.2  p90  38.2  max  43.3
+  RIGHT    next=red    steps   301  mean  22.3  p90  29.0  max  34.5
+  RIGHT    next=stop   steps   115  mean  21.1  p90  26.2  max  35.6
+  STRAIGHT next=green  steps   134  mean  37.5  p90  43.9  max  45.3
+  STRAIGHT next=none   steps   964  mean  34.3  p90  42.3  max  46.1
+  STRAIGHT next=red    steps   105  mean  31.6  p90  41.6  max  42.7
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  787 LEFT  steps  164  mean  29.5  p90  32.8
+  connector  843 RIGHT steps  129  mean  22.9  p90  30.5
+  connector  939 RIGHT steps  123  mean  23.5  p90  27.8
+  connector  655 RIGHT steps  103  mean  30.3  p90  38.8
+  connector   24 LEFT  steps   83  mean  32.8  p90  38.7
+  connector  630 LEFT  steps   79  mean  28.8  p90  33.2
+  connector  735 LEFT  steps   74  mean  32.7  p90  37.1
+
+failures (4): last 2 s as (speed, next control, its distance, in junction, pedal)
+  red_light  STRAIGHT [0.0,red,0.2,-,-0.06] [0.0,red,0.2,-,-0.07] [0.1,red,0.2,-,0.16] [0.2,red,0.2,-,0.33] [0.9,red,0.2,-,0.44] [1.4,red,0.2,-,0.32] [1.9,red,0.2,-,0.24] [2.3,red,0.1,-,0.16] [2.3,red,0.0,-,0.11] [2.4,red,-0.0,-,0.07]
+  red_light  STRAIGHT [0.5,red,0.4,-,0.24] [0.9,red,0.4,-,0.18] [1.1,red,0.4,-,0.12] [1.0,red,0.2,-,0.09] [1.5,red,0.2,-,0.28] [1.6,red,0.2,-,0.2] [1.9,red,0.2,-,0.14] [2.2,red,0.1,-,0.32] [3.0,red,0.1,-,0.43] [3.5,red,-0.1,-,0.32]
+  red_light  STRAIGHT [30.1,red,6.0,-,0.54] [30.1,red,5.2,-,0.23] [29.5,red,4.3,-,0.01] [28.6,red,3.5,-,-0.14] [27.4,red,2.8,-,-0.24] [26.1,red,2.0,-,-0.27] [24.6,red,1.3,-,-0.39] [23.2,red,0.7,-,-0.42] [21.7,red,0.1,-,-0.43] [20.3,red,-0.6,-,-0.47]
+  wrong_way  RIGHT    [36.4,none,None,J,0.5] [36.7,none,None,J,0.5] [36.8,none,None,-,0.54] [37.2,none,None,-,0.49] [37.4,none,None,-,0.47] [37.6,none,None,-,0.45] [37.6,none,None,-,0.4] [37.3,none,None,-,0.4] [37.1,none,None,-,0.42] [37.0,none,None,-,0.43]
+
+1 row(s) appended to ../results/only_rule_lstm_noise/eval_only_rule_lstm_noise.csv
+30 row(s) appended to ../results/only_rule_lstm_noise/eval_only_rule_lstm_noise_episodes.csv

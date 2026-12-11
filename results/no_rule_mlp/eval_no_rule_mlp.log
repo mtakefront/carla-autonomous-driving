@@ -1,0 +1,72 @@
+observation noise: off, imperfect traffic: off
+model ../results/no_rule_mlp/no_rule_mlp_0k-500k.pt (trained 500000 steps, obs_dim=79)
+
+=== Town10HD_Opt: 30 episodes
+episode   1: goal         294/ 298 m   35.0 s  30.1 km/h
+episode   2: goal         180/ 184 m   21.7 s  29.3 km/h
+episode   3: goal         304/ 309 m   38.6 s  28.3 km/h
+episode   4: goal         242/ 246 m   29.2 s  29.5 km/h
+episode   5: goal         483/ 488 m   58.0 s  30.1 km/h
+episode   6: goal         305/ 308 m   37.6 s  28.8 km/h
+episode   7: goal         424/ 428 m   52.9 s  28.8 km/h
+episode   8: goal         372/ 376 m   46.6 s  28.6 km/h
+episode   9: goal          91/  94 m   12.3 s  26.6 km/h
+episode  10: goal         164/ 169 m   20.6 s  28.6 km/h
+episode  11: goal         396/ 400 m   48.4 s  29.5 km/h
+episode  12: goal         222/ 226 m   28.9 s  27.7 km/h
+episode  13: goal         394/ 399 m   47.2 s  29.7 km/h
+episode  14: goal         288/ 292 m   34.1 s  30.2 km/h
+episode  15: goal         130/ 133 m   16.0 s  27.9 km/h
+episode  16: goal         196/ 200 m   23.3 s  30.3 km/h
+episode  17: goal         366/ 370 m   44.6 s  29.6 km/h
+episode  18: goal         331/ 335 m   41.1 s  29.0 km/h
+episode  19: goal          60/  64 m    7.7 s  28.2 km/h
+episode  20: goal         342/ 346 m   42.7 s  28.6 km/h
+episode  21: goal         374/ 377 m   45.4 s  29.2 km/h
+episode  22: goal         382/ 388 m   47.3 s  28.9 km/h
+episode  23: goal         388/ 392 m   45.1 s  30.3 km/h
+episode  24: goal         216/ 220 m   28.1 s  27.7 km/h
+episode  25: goal         164/ 168 m   20.1 s  29.3 km/h
+episode  26: goal          60/  64 m    8.1 s  27.1 km/h
+episode  27: goal         342/ 345 m   42.2 s  28.5 km/h
+episode  28: goal         287/ 291 m   35.6 s  28.6 km/h
+episode  29: goal          94/  99 m   11.8 s  28.8 km/h
+episode  30: goal         498/ 502 m   61.0 s  29.4 km/h
+
+30 episodes, deterministic policy, model ../results/no_rule_mlp/no_rule_mlp_0k-500k.pt in Town10HD_Opt
+endings: goal 30 (100%)
+  LEFT     passed 23/23  100%
+  RIGHT    passed 36/36  100%
+  STRAIGHT passed 35/35  100%
+
+route done (mean): 0.980   km driven: 8.4
+driving: mean speed 29.1 km/h, episode 34.37 s, time to goal 34.37 s, return 422.67, distance from the lane center 0.479 m
+rules: red-light stops 0.0/episode at  m from the line, stop bonuses 0.0/episode, go bonuses 0.0/episode, illegal line crossings 0.0/km
+comfort: |steering change| 0.059 per step, jerk 3.14 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps     9  mean  31.7  p90  32.0  max  32.0
+  LEFT     next=none   steps   877  mean  31.3  p90  32.6  max  35.7
+  LEFT     next=red    steps   124  mean  31.5  p90  33.2  max  34.7
+  LEFT     next=yellow steps     4  mean  30.4  p90  30.7  max  30.8
+  RIGHT    next=green  steps    45  mean  28.7  p90  32.2  max  32.5
+  RIGHT    next=none   steps   677  mean  30.0  p90  31.7  max  32.4
+  RIGHT    next=red    steps   139  mean  29.6  p90  30.6  max  32.2
+  RIGHT    next=stop   steps    77  mean  29.5  p90  30.3  max  30.5
+  RIGHT    next=yellow steps    34  mean  31.2  p90  32.0  max  32.6
+  STRAIGHT next=green  steps   165  mean  28.9  p90  29.6  max  30.3
+  STRAIGHT next=none   steps  1233  mean  29.2  p90  30.4  max  33.4
+  STRAIGHT next=red    steps   160  mean  29.5  p90  31.7  max  32.3
+  STRAIGHT next=yellow steps    49  mean  29.0  p90  29.7  max  30.2
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  787 LEFT  steps  184  mean  31.7  p90  32.6
+  connector  939 RIGHT steps  137  mean  30.1  p90  32.1
+  connector  843 RIGHT steps  100  mean  30.1  p90  30.7
+  connector  655 RIGHT steps   95  mean  30.8  p90  31.7
+  connector  476 RIGHT steps   78  mean  29.8  p90  30.5
+
+failures (0): last 2 s as (speed, next control, its distance, in junction, pedal)
+
+1 row(s) appended to ../results/no_rule_mlp/eval_no_rule_mlp.csv
+30 row(s) appended to ../results/no_rule_mlp/eval_no_rule_mlp_episodes.csv

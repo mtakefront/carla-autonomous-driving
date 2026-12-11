@@ -1,0 +1,74 @@
+run_with_noise: evaluate.py with OBS_NOISE=True
+observation noise: ON, imperfect traffic: off
+model ../results/no_rule_stacked_noise/no_rule_stacked_noise_0k-500k.pt (trained 500000 steps, obs_dim=316, stacked 4-frame attention)
+
+=== Town10HD_Opt: 30 episodes
+episode   1: goal         294/ 298 m   39.9 s  26.7 km/h
+episode   2: goal         179/ 184 m   24.8 s  25.6 km/h
+episode   3: goal         304/ 309 m   39.3 s  27.8 km/h
+episode   4: goal         241/ 246 m   32.7 s  26.4 km/h
+episode   5: goal         484/ 488 m   64.6 s  27.5 km/h
+episode   6: goal         305/ 308 m   39.4 s  27.6 km/h
+episode   7: goal         423/ 428 m   55.5 s  27.6 km/h
+episode   8: goal         371/ 376 m   48.2 s  27.8 km/h
+episode   9: goal          91/  94 m   12.6 s  25.9 km/h
+episode  10: goal         165/ 169 m   22.4 s  26.3 km/h
+episode  11: goal         397/ 400 m   52.8 s  27.5 km/h
+episode  12: goal         222/ 226 m   29.3 s  27.4 km/h
+episode  13: goal         394/ 399 m   52.4 s  26.9 km/h
+episode  14: goal         287/ 292 m   38.8 s  26.5 km/h
+episode  15: goal         130/ 133 m   16.7 s  26.9 km/h
+episode  16: goal         197/ 200 m   26.8 s  26.5 km/h
+episode  17: goal         367/ 370 m   49.1 s  27.3 km/h
+episode  18: goal         332/ 335 m   44.3 s  27.1 km/h
+episode  19: goal          61/  64 m    9.1 s  23.8 km/h
+episode  20: goal         342/ 346 m   44.6 s  27.5 km/h
+episode  21: goal         374/ 377 m   48.5 s  27.5 km/h
+episode  22: goal         383/ 388 m   50.6 s  27.2 km/h
+episode  23: goal         387/ 392 m   51.8 s  26.6 km/h
+episode  24: goal         215/ 220 m   28.4 s  27.4 km/h
+episode  25: goal         164/ 168 m   23.1 s  25.5 km/h
+episode  26: goal          61/  64 m    8.6 s  26.0 km/h
+episode  27: goal         342/ 345 m   43.9 s  27.5 km/h
+episode  28: goal         287/ 291 m   37.9 s  27.0 km/h
+episode  29: goal          95/  99 m   13.5 s  26.0 km/h
+episode  30: goal         498/ 502 m   66.0 s  27.5 km/h
+
+30 episodes, deterministic policy, model ../results/no_rule_stacked_noise/no_rule_stacked_noise_0k-500k.pt in Town10HD_Opt
+endings: goal 30 (100%)
+  LEFT     passed 23/23  100%
+  RIGHT    passed 36/36  100%
+  STRAIGHT passed 35/35  100%
+
+route done (mean): 0.982   km driven: 8.4
+driving: mean speed 27.1 km/h, episode 37.19 s, time to goal 37.19 s, return 447.26, distance from the lane center 0.387 m
+rules: red-light stops 0.0/episode at  m from the line, stop bonuses 0.0/episode, go bonuses 0.0/episode, illegal line crossings 0.24/km
+comfort: |steering change| 0.0572 per step, jerk 3.31 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps     6  mean  25.7  p90  25.9  max  26.0
+  LEFT     next=none   steps  1049  mean  25.8  p90  28.1  max  30.6
+  LEFT     next=red    steps   148  mean  25.5  p90  27.1  max  30.6
+  LEFT     next=yellow steps    14  mean  24.9  p90  25.5  max  25.6
+  RIGHT    next=green  steps    44  mean  27.1  p90  29.7  max  30.3
+  RIGHT    next=none   steps   759  mean  27.6  p90  30.9  max  33.3
+  RIGHT    next=red    steps   167  mean  27.6  p90  30.7  max  32.6
+  RIGHT    next=stop   steps    90  mean  25.7  p90  28.0  max  29.9
+  RIGHT    next=yellow steps    32  mean  28.0  p90  31.0  max  31.7
+  STRAIGHT next=green  steps   158  mean  27.4  p90  28.3  max  29.2
+  STRAIGHT next=none   steps  1299  mean  27.8  p90  29.5  max  30.3
+  STRAIGHT next=red    steps   180  mean  27.3  p90  28.6  max  29.8
+  STRAIGHT next=yellow steps    61  mean  26.7  p90  28.2  max  29.2
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  787 LEFT  steps  222  mean  25.7  p90  27.9
+  connector  939 RIGHT steps  137  mean  27.0  p90  30.2
+  connector  655 RIGHT steps  109  mean  27.4  p90  29.9
+  connector  843 RIGHT steps  100  mean  28.5  p90  32.2
+  connector  476 RIGHT steps   87  mean  27.6  p90  30.5
+  connector   24 LEFT  steps   86  mean  25.9  p90  28.1
+
+failures (0): last 2 s as (speed, next control, its distance, in junction, pedal)
+
+1 row(s) appended to ../results/no_rule_stacked_noise/eval_no_rule_stacked_noise.csv
+30 row(s) appended to ../results/no_rule_stacked_noise/eval_no_rule_stacked_noise_episodes.csv

@@ -1,0 +1,101 @@
+observation noise: off, imperfect traffic: off
+model ../results/only_rule_lstm/only_rule_lstm_0k-500k.pt (trained 500000 steps, obs_dim=79, LSTM)
+
+=== Town10HD_Opt: 30 episodes
+[fail] stop_sign step=104 speed=7.7km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.36m nearest_route_key=(12, 1) progress=26/298m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode   1: stop_sign     26/ 298 m   10.4 s   9.0 km/h
+[fail] stop_sign step=183 speed=7.7km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.48m nearest_route_key=(12, 1) progress=107/183m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode   2: stop_sign    107/ 184 m   18.3 s  21.1 km/h
+[fail] red_light step=431 speed=10.3km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=0.67m nearest_route_key=(3, 1) progress=204/309m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=2.2s red_seen=2.2s red_seen_from=9.5m
+episode   3: red_light    204/ 309 m   43.1 s  16.9 km/h
+episode   4: goal         242/ 246 m   38.8 s  22.3 km/h
+episode   5: goal         484/ 488 m   72.6 s  24.1 km/h
+[fail] red_light step=129 speed=0.6km/h vehicle=(14, -1) junction=False expected=[(14, -1), (344, -1), (467, -1)] route_dist=0.78m nearest_route_key=(14, -1) progress=85/308m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=35.7s red_seen=5.2s red_seen_from=30.1m
+episode   6: red_light     85/ 308 m   12.9 s  23.5 km/h
+episode   7: goal         424/ 428 m   58.6 s  26.1 km/h
+episode   8: goal         372/ 376 m   72.6 s  18.4 km/h
+[fail] red_light step=55 speed=10.0km/h vehicle=(6, 1) junction=False expected=[(6, 1), (735, 1), (5, 1)] route_dist=0.91m nearest_route_key=(6, 1) progress=21/95m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=27.1s red_seen=5.4s red_seen_from=21.0m
+episode   9: red_light     21/  94 m    5.5 s  13.8 km/h
+[fail] red_light step=99 speed=2.9km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=0.66m nearest_route_key=(20, 1) progress=47/169m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=4.0s red_seen=4.0s red_seen_from=16.0m
+episode  10: red_light     47/ 169 m    9.9 s  17.0 km/h
+episode  11: goal         397/ 400 m   65.5 s  21.8 km/h
+[fail] red_light step=166 speed=11.4km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=0.42m nearest_route_key=(3, 1) progress=124/226m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=7.5s red_seen=7.2s red_seen_from=49.5m
+episode  12: red_light    124/ 226 m   16.6 s  26.9 km/h
+[fail] stop_sign step=338 speed=7.7km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.46m nearest_route_key=(12, 1) progress=213/399m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode  13: stop_sign    213/ 399 m   33.8 s  22.7 km/h
+episode  14: goal         287/ 292 m   30.6 s  33.5 km/h
+episode  15: goal         130/ 133 m   14.4 s  31.4 km/h
+[fail] red_light step=188 speed=6.1km/h vehicle=(15, 1) junction=False expected=[(15, 1), (375, 1), (20, -1)] route_dist=1.05m nearest_route_key=(15, 1) progress=132/201m maneuver=LEFT maneuver_dist=0m control=red@-0.1m state_for=5.5s red_seen=5.5s red_seen_from=29.2m
+episode  16: red_light    132/ 200 m   18.8 s  25.1 km/h
+episode  17: goal         366/ 370 m   56.3 s  23.4 km/h
+episode  18: goal         330/ 335 m   61.7 s  19.3 km/h
+episode  19: goal          60/  64 m    7.5 s  28.1 km/h
+[fail] red_light step=567 speed=2.7km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=0.70m nearest_route_key=(20, 1) progress=250/347m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=21.2s red_seen=14.3s red_seen_from=50.4m
+episode  20: red_light    250/ 346 m   56.7 s  15.7 km/h
+[fail] red_light step=280 speed=6.7km/h vehicle=(14, -1) junction=False expected=[(14, -1), (344, -1), (467, -1)] route_dist=0.75m nearest_route_key=(14, -1) progress=193/377m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=7.3s red_seen=4.9s red_seen_from=29.6m
+episode  21: red_light    193/ 377 m   28.0 s  24.5 km/h
+episode  22: goal         383/ 388 m   49.3 s  28.0 km/h
+episode  23: goal         388/ 392 m   79.9 s  17.3 km/h
+[fail] red_light step=166 speed=11.4km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=0.42m nearest_route_key=(3, 1) progress=124/220m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=7.5s red_seen=7.2s red_seen_from=49.5m
+episode  24: red_light    124/ 220 m   16.6 s  26.9 km/h
+episode  25: goal         164/ 168 m   55.0 s  10.6 km/h
+episode  26: goal          60/  64 m    7.6 s  28.8 km/h
+episode  27: goal         492/ 496 m   77.8 s  22.6 km/h
+[fail] red_light step=159 speed=9.1km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=2.82m nearest_route_key=(3, 1) progress=113/291m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=6.8s red_seen=6.8s red_seen_from=41.1m
+episode  28: red_light    113/ 291 m   15.9 s  26.2 km/h
+episode  29: goal          94/  99 m   30.6 s  11.0 km/h
+[fail] red_light step=494 speed=7.7km/h vehicle=(20, 1) junction=False expected=[(20, 1), (338, 1), (254, 1)] route_dist=3.10m nearest_route_key=(20, 1) progress=229/502m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=13.9s red_seen=6.9s red_seen_from=50.2m
+episode  30: red_light    229/ 502 m   49.4 s  16.5 km/h
+
+30 episodes, deterministic policy, model ../results/only_rule_lstm/only_rule_lstm_0k-500k.pt in Town10HD_Opt
+endings: goal 16 (53%), red_light 11 (37%), stop_sign 3 (10%)
+  LEFT     passed 15/19  79%
+  RIGHT    passed 27/27  100%
+  STRAIGHT passed 21/31  68%
+
+route done (mean): 0.737   km driven: 6.5
+driving: mean speed 21.0 km/h, episode 37.16 s, time to goal 48.67 s, return 296.88, distance from the lane center 0.498 m
+rules: red-light stops 0.87/episode at 4.3 m from the line, stop bonuses 0.63/episode, go bonuses 0.83/episode, illegal line crossings 0.61/km
+comfort: |steering change| 0.0204 per step, jerk 2.44 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps    16  mean  34.9  p90  35.5  max  35.6
+  LEFT     next=none   steps   484  mean  34.0  p90  39.5  max  42.2
+  LEFT     next=red    steps   132  mean  27.1  p90  34.8  max  37.4
+  LEFT     next=yellow steps     7  mean  32.6  p90  34.0  max  34.3
+  RIGHT    next=green  steps    17  mean  25.3  p90  27.5  max  27.9
+  RIGHT    next=none   steps   482  mean  33.7  p90  37.8  max  40.8
+  RIGHT    next=red    steps   174  mean  25.7  p90  30.7  max  33.8
+  RIGHT    next=stop   steps    64  mean  25.7  p90  29.1  max  30.1
+  RIGHT    next=yellow steps     8  mean  30.8  p90  32.7  max  32.8
+  STRAIGHT next=green  steps   120  mean  31.0  p90  34.5  max  35.4
+  STRAIGHT next=none   steps   624  mean  33.4  p90  38.9  max  40.5
+  STRAIGHT next=red    steps    84  mean  25.2  p90  35.3  max  36.3
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  939 RIGHT steps  122  mean  26.3  p90  32.4
+  connector  655 RIGHT steps  115  mean  33.4  p90  39.4
+  connector  787 LEFT  steps   90  mean  33.5  p90  39.3
+  connector  476 RIGHT steps   71  mean  33.2  p90  35.7
+  connector  823 RIGHT steps   70  mean  34.9  p90  39.0
+  connector   24 LEFT  steps   67  mean  33.8  p90  39.2
+  connector  286 RIGHT steps   53  mean  25.1  p90  27.6
+
+failures (14): last 2 s as (speed, next control, its distance, in junction, pedal)
+  stop_sign  LEFT     [5.8,stop,1.5,-,0.21] [6.0,stop,1.4,-,0.21] [6.2,stop,1.2,-,0.21] [6.4,stop,1.0,-,0.21] [6.6,stop,0.8,-,0.2] [6.8,stop,0.7,-,0.21] [7.0,stop,0.5,-,0.22] [7.2,stop,0.3,-,0.22] [7.5,stop,0.1,-,0.24] [7.7,stop,-0.1,-,0.23]
+  stop_sign  LEFT     [5.8,stop,1.6,-,0.22] [5.9,stop,1.4,-,0.21] [6.2,stop,1.3,-,0.21] [6.4,stop,1.1,-,0.21] [6.6,stop,0.9,-,0.21] [6.8,stop,0.7,-,0.22] [7.0,stop,0.6,-,0.22] [7.2,stop,0.4,-,0.22] [7.4,stop,0.2,-,0.24] [7.7,stop,-0.1,-,0.24]
+  red_light  STRAIGHT [15.5,red,3.0,-,0.03] [15.0,red,2.5,-,0.03] [14.5,red,2.1,-,0.03] [13.9,red,1.7,-,-0.0] [13.3,red,1.4,-,-0.02] [12.7,red,1.0,-,-0.03] [12.1,red,0.7,-,-0.03] [11.5,red,0.4,-,-0.06] [10.8,red,0.1,-,-0.07] [10.3,red,-0.2,-,-0.08]
+  red_light  STRAIGHT [11.5,red,2.1,-,-0.12] [10.8,red,1.7,-,-0.16] [10.1,red,1.5,-,-0.19] [9.4,red,1.2,-,-0.18] [8.8,red,0.9,-,-0.17] [8.2,red,0.7,-,-0.16] [7.6,red,0.4,-,-0.15] [7.0,red,0.2,-,-0.14] [6.5,red,0.1,-,-0.14] [0.6,red,-0.1,-,-0.14]
+  red_light  STRAIGHT [15.4,red,3.3,-,0.02] [14.8,red,2.9,-,0.02] [14.3,red,2.5,-,0.03] [13.7,red,2.1,-,0.0] [13.1,red,1.7,-,-0.02] [12.5,red,1.4,-,-0.03] [11.9,red,1.0,-,-0.07] [11.2,red,0.5,-,-0.09] [10.6,red,0.2,-,-0.09] [10.0,red,-0.1,-,-0.1]
+  red_light  STRAIGHT [9.2,red,1.5,-,-0.16] [8.6,red,1.3,-,-0.15] [8.0,red,1.1,-,-0.14] [7.5,red,0.8,-,-0.12] [6.9,red,0.5,-,-0.1] [6.5,red,0.4,-,-0.09] [2.8,red,0.2,-,-0.07] [3.1,red,0.2,-,0.03] [3.0,red,0.1,-,0.01] [2.9,red,-0.1,-,0.03]
+  red_light  STRAIGHT [17.5,red,3.6,-,-0.0] [16.9,red,3.1,-,-0.01] [16.2,red,2.6,-,-0.02] [15.5,red,2.2,-,-0.02] [14.8,red,1.8,-,-0.05] [14.1,red,1.4,-,-0.07] [13.4,red,1.0,-,-0.07] [12.8,red,0.6,-,-0.07] [12.1,red,0.4,-,-0.1] [11.4,red,-0.1,-,-0.11]
+  stop_sign  LEFT     [5.8,stop,1.6,-,0.22] [6.0,stop,1.4,-,0.22] [6.2,stop,1.3,-,0.21] [6.4,stop,1.1,-,0.21] [6.6,stop,0.9,-,0.2] [6.8,stop,0.7,-,0.22] [7.0,stop,0.5,-,0.22] [7.3,stop,0.3,-,0.22] [7.5,stop,0.1,-,0.24] [7.7,stop,-0.1,-,0.24]
+  red_light  LEFT     [11.1,red,2.0,-,-0.11] [10.5,red,1.7,-,-0.12] [9.9,red,1.4,-,-0.12] [9.3,red,1.1,-,-0.12] [8.7,red,0.9,-,-0.11] [8.2,red,0.7,-,-0.1] [7.6,red,0.5,-,-0.09] [7.2,red,0.2,-,-0.08] [6.7,red,0.1,-,-0.07] [6.1,red,-0.1,-,-0.06]
+  red_light  STRAIGHT [2.5,red,0.5,-,0.1] [2.5,red,0.5,-,0.09] [2.5,red,0.4,-,0.09] [2.6,red,0.4,-,0.09] [2.6,red,0.2,-,0.09] [2.6,red,0.2,-,0.09] [2.6,red,0.1,-,0.09] [2.6,red,0.1,-,0.09] [2.6,red,0.1,-,0.09] [2.7,red,-0.1,-,0.09]
+  red_light  STRAIGHT [12.6,red,2.4,-,-0.1] [11.9,red,2.0,-,-0.13] [11.2,red,1.7,-,-0.17] [10.5,red,1.4,-,-0.2] [9.8,red,1.1,-,-0.19] [9.1,red,0.9,-,-0.18] [8.5,red,0.5,-,-0.17] [7.8,red,0.4,-,-0.16] [7.3,red,0.2,-,-0.15] [6.7,red,-0.1,-,-0.15]
+  red_light  STRAIGHT [17.5,red,3.6,-,-0.0] [16.9,red,3.1,-,-0.01] [16.2,red,2.6,-,-0.02] [15.5,red,2.2,-,-0.02] [14.8,red,1.8,-,-0.05] [14.1,red,1.4,-,-0.07] [13.4,red,1.0,-,-0.07] [12.8,red,0.6,-,-0.07] [12.1,red,0.4,-,-0.1] [11.4,red,-0.1,-,-0.11]
+  red_light  STRAIGHT [14.4,red,2.9,-,-0.0] [13.8,red,2.5,-,0.0] [13.2,red,2.1,-,-0.02] [12.6,red,1.7,-,-0.05] [12.0,red,1.4,-,-0.05] [11.4,red,1.1,-,-0.05] [10.9,red,0.8,-,-0.05] [10.3,red,0.5,-,-0.07] [9.7,red,0.2,-,-0.08] [9.1,red,-0.1,-,-0.09]
+  red_light  STRAIGHT [16.1,red,2.8,-,-0.18] [15.3,red,2.4,-,-0.16] [14.3,red,2.0,-,-0.27] [13.3,red,1.6,-,-0.35] [12.3,red,1.2,-,-0.4] [11.3,red,0.9,-,-0.41] [10.3,red,0.5,-,-0.4] [9.4,red,0.2,-,-0.4] [8.5,red,0.1,-,-0.37] [7.7,red,-0.2,-,-0.36]
+
+1 row(s) appended to ../results/only_rule_lstm/eval_only_rule_lstm.csv
+30 row(s) appended to ../results/only_rule_lstm/eval_only_rule_lstm_episodes.csv

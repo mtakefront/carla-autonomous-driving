@@ -1,0 +1,110 @@
+observation noise: off, imperfect traffic: off
+model ../results/traffic_lstm/traffic_lstm_0k-500k.pt (trained 500000 steps, obs_dim=79, LSTM)
+
+=== Town10HD_Opt: 30 episodes
+episode   1: goal         295/ 298 m   50.8 s  20.9 km/h
+episode   2: goal         180/ 184 m   36.5 s  17.4 km/h
+[fail] off_road step=264 speed=16.1km/h vehicle=None junction=None expected=[(41, 1), (7, -1), (17, 1)] route_dist=1.84m nearest_route_key=(41, 1) progress=30/309m maneuver=RIGHT maneuver_dist=0m control=none
+episode   3: off_road      30/ 309 m   26.4 s   4.1 km/h
+episode   4: goal         352/ 356 m   51.7 s  24.6 km/h
+[fail] collision step=357 speed=11.0km/h vehicle=(823, 1) junction=True expected=[(780, 1), (787, 1), (5, 1)] route_dist=2.08m nearest_route_key=(787, 1) progress=84/488m maneuver=LEFT maneuver_dist=0m control=none hit=walker:walker.pedestrian.0046 side=front impulse=0 other_speed=0km/h
+episode   5: collision     84/ 488 m   35.7 s   8.6 km/h  hit walker (front)
+episode   6: goal         305/ 308 m   41.6 s  26.0 km/h
+episode   7: goal         424/ 428 m   63.1 s  24.2 km/h
+[fail] red_light step=575 speed=7.8km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=0.91m nearest_route_key=(20, 1) progress=264/376m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=22.0s red_seen=10.3s red_seen_from=50.2m
+episode   8: red_light    264/ 376 m   57.5 s  16.5 km/h
+[fail] red_light step=71 speed=7.1km/h vehicle=(6, 1) junction=False expected=[(6, 1), (735, 1), (5, 1)] route_dist=1.06m nearest_route_key=(6, 1) progress=21/95m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=13.6s red_seen=7.0s red_seen_from=21.0m
+episode   9: red_light     22/  94 m    7.1 s  10.8 km/h
+[fail] red_light step=86 speed=10.2km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=0.97m nearest_route_key=(20, 1) progress=47/169m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=2.7s red_seen=2.7s red_seen_from=11.1m
+episode  10: red_light     47/ 169 m    8.6 s  19.7 km/h
+[fail] red_light step=93 speed=9.3km/h vehicle=(20, 1) junction=False expected=[(20, 1), (338, 1), (254, 1)] route_dist=3.04m nearest_route_key=(20, 1) progress=47/400m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=3.4s red_seen=3.4s red_seen_from=14.0m
+episode  11: red_light     47/ 400 m    9.3 s  18.1 km/h
+[fail] red_light step=233 speed=4.1km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=0.63m nearest_route_key=(3, 1) progress=124/226m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=14.2s red_seen=12.1s red_seen_from=49.9m
+episode  12: red_light    124/ 226 m   23.3 s  19.2 km/h
+[fail] collision step=449 speed=9.2km/h vehicle=(152, 1) junction=True expected=[(172, 1), (9, -1), (843, -1)] route_dist=1.65m nearest_route_key=(172, 1) progress=235/399m maneuver=LEFT maneuver_dist=0m control=none hit=walker:walker.pedestrian.0006 side=front impulse=0 other_speed=0km/h
+episode  13: collision    235/ 399 m   44.9 s  18.6 km/h  hit walker (front)
+[fail] off_road step=577 speed=15.7km/h vehicle=None junction=None expected=[(41, 1), (7, -1), (17, 1)] route_dist=1.82m nearest_route_key=(41, 1) progress=161/466m maneuver=RIGHT maneuver_dist=0m control=none
+episode  14: off_road     161/ 466 m   57.7 s  10.0 km/h
+episode  15: goal         130/ 133 m   16.0 s  28.1 km/h
+episode  16: goal         445/ 449 m   99.2 s  16.2 km/h
+[fail] red_light step=152 speed=8.7km/h vehicle=(20, 1) junction=False expected=[(20, 1), (338, 1), (254, 1)] route_dist=1.65m nearest_route_key=(20, 1) progress=107/370m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=9.4s red_seen=7.7s red_seen_from=50.7m
+episode  17: red_light    108/ 370 m   15.2 s  25.3 km/h
+[fail] off_road step=346 speed=16.1km/h vehicle=None junction=None expected=[(179, 1), (12, -1)] route_dist=1.91m nearest_route_key=(179, 1) progress=164/185m maneuver=RIGHT maneuver_dist=0m control=none
+episode  18: off_road     164/ 185 m   34.6 s  17.1 km/h
+episode  19: goal          60/  64 m    9.4 s  23.0 km/h
+episode  20: goal         342/ 346 m   71.5 s  17.0 km/h
+episode  21: goal         404/ 407 m   76.1 s  18.8 km/h
+episode  22: goal         209/ 213 m   43.1 s  17.1 km/h
+[fail] off_road step=156 speed=15.3km/h vehicle=None junction=None expected=[(179, 1), (12, -1), (939, -1)] route_dist=1.91m nearest_route_key=(179, 1) progress=72/392m maneuver=RIGHT maneuver_dist=0m control=none
+episode  23: off_road      72/ 392 m   15.6 s  16.5 km/h
+[fail] red_light step=225 speed=4.0km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (2, 1)] route_dist=0.60m nearest_route_key=(3, 1) progress=124/220m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=13.4s red_seen=12.0s red_seen_from=49.6m
+episode  24: red_light    124/ 220 m   22.5 s  20.0 km/h
+[fail] off_road step=164 speed=49.4km/h vehicle=None junction=None expected=[(735, 1), (801, 1), (18, -1)] route_dist=13.78m nearest_route_key=(801, 1) progress=24/168m maneuver=LEFT maneuver_dist=0m control=none
+episode  25: off_road      24/ 168 m   16.4 s  12.4 km/h
+episode  26: goal         239/ 243 m   59.3 s  14.9 km/h
+episode  27: goal         263/ 268 m   57.7 s  16.2 km/h
+episode  28: goal         147/ 152 m   19.8 s  26.8 km/h
+[fail] off_road step=163 speed=14.8km/h vehicle=None junction=None expected=[(179, 1), (12, -1), (939, -1)] route_dist=1.95m nearest_route_key=(179, 1) progress=94/288m maneuver=RIGHT maneuver_dist=0m control=none
+episode  29: off_road      94/ 288 m   16.3 s  20.6 km/h
+[fail] red_light step=567 speed=9.2km/h vehicle=(20, 1) junction=False expected=[(20, 1), (338, 1), (254, 1)] route_dist=3.04m nearest_route_key=(20, 1) progress=229/502m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=21.2s red_seen=9.4s red_seen_from=49.9m
+episode  30: red_light    228/ 502 m   56.7 s  14.4 km/h
+
+30 episodes, deterministic policy, model ../results/traffic_lstm/traffic_lstm_0k-500k.pt in Town10HD_Opt
+endings: goal 14 (47%), red_light 8 (27%), off_road 6 (20%), collision 2 (7%)
+  LEFT     passed 10/13  77%
+  RIGHT    passed 27/32  84%
+  STRAIGHT passed 18/26  69%
+
+route done (mean): 0.655   km driven: 5.6
+driving: mean speed 17.7 km/h, episode 38.12 s, time to goal 49.7 s, return 282.67, distance from the lane center 0.494 m
+rules: red-light stops 0.57/episode at 9.1 m from the line, stop bonuses 0.6/episode, go bonuses 0.9/episode, illegal line crossings 1.78/km
+comfort: |steering change| 0.0255 per step, jerk 2.87 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps    71  mean  20.1  p90  31.6  max  33.3
+  LEFT     next=none   steps   500  mean  26.5  p90  35.6  max  49.1
+  LEFT     next=red    steps   155  mean  12.6  p90  32.2  max  35.7
+  RIGHT    next=green  steps    73  mean  10.3  p90  18.3  max  19.5
+  RIGHT    next=none   steps   831  mean  19.2  p90  25.3  max  38.5
+  RIGHT    next=red    steps   318  mean  13.7  p90  19.8  max  24.4
+  RIGHT    next=stop   steps   139  mean  17.5  p90  23.4  max  30.4
+  RIGHT    next=yellow steps    28  mean  19.9  p90  21.1  max  21.2
+  STRAIGHT next=green  steps    40  mean  25.0  p90  30.1  max  32.5
+  STRAIGHT next=none   steps   699  mean  29.4  p90  38.3  max  43.3
+  STRAIGHT next=red    steps    71  mean  25.8  p90  35.5  max  36.6
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  655 RIGHT steps  196  mean  14.3  p90  18.6
+  connector  939 RIGHT steps  178  mean  13.0  p90  19.3
+  connector  286 RIGHT steps  149  mean  16.0  p90  20.5
+  connector  801 LEFT  steps  118  mean  14.8  p90  32.5
+  connector  843 RIGHT steps  114  mean  13.5  p90  22.4
+  connector  848 RIGHT steps  114  mean  18.6  p90  22.8
+  connector  823 RIGHT steps   98  mean  19.9  p90  27.4
+  connector  712 RIGHT steps   96  mean  24.2  p90  25.5
+  connector  172 LEFT  steps   92  mean  20.2  p90  32.1
+  connector  735 LEFT  steps   82  mean  25.6  p90  40.0
+
+failures (16): last 2 s as (speed, next control, its distance, in junction, pedal)
+  off_road   RIGHT    [16.4,none,None,J,0.22] [16.3,none,None,J,0.21] [16.3,none,None,J,0.22] [16.2,none,None,J,0.22] [16.1,none,None,J,0.21] [16.0,none,None,J,0.22] [16.0,none,None,J,0.24] [16.1,none,None,J,0.25] [16.1,none,None,J,0.25] [16.1,none,None,-,0.25]
+  collision  LEFT     hit=walker:walker.pedestrian.0046 side=front impulse=0 other=0km/h [15.3,green,-0.6,-,0.1] [14.9,green,-1.0,-,0.09] [14.5,green,-1.5,-,0.09] [14.2,green,-1.8,-,0.07] [13.7,green,-2.3,-,0.04] [13.3,none,None,J,0.04] [12.6,none,None,J,-0.01] [11.9,none,None,J,-0.02] [11.4,none,None,J,0.01] [11.0,none,None,J,0.03]
+  red_light  STRAIGHT [8.9,red,2.0,-,0.11] [8.8,red,1.7,-,0.11] [8.6,red,1.5,-,0.1] [8.5,red,1.3,-,0.11] [8.3,red,1.0,-,0.11] [8.2,red,0.8,-,0.11] [8.1,red,0.5,-,0.12] [8.0,red,0.2,-,0.12] [7.9,red,0.1,-,0.12] [7.8,red,-0.2,-,0.13]
+  red_light  STRAIGHT [11.4,red,2.2,-,-0.05] [10.6,red,1.9,-,-0.13] [10.0,red,1.6,-,-0.13] [9.5,red,1.3,-,-0.1] [9.0,red,1.1,-,-0.07] [8.5,red,0.7,-,-0.02] [8.1,red,0.4,-,0.01] [7.7,red,0.2,-,0.03] [7.4,red,0.1,-,0.04] [7.1,red,-0.2,-,0.04]
+  red_light  STRAIGHT [13.5,red,2.9,-,0.18] [13.4,red,2.5,-,0.18] [13.3,red,2.1,-,0.14] [13.1,red,1.8,-,0.12] [12.9,red,1.4,-,0.1] [12.6,red,1.1,-,0.05] [12.1,red,0.7,-,-0.03] [11.5,red,0.4,-,-0.09] [10.9,red,0.1,-,-0.13] [10.2,red,-0.2,-,-0.15]
+  red_light  STRAIGHT [12.9,red,2.8,-,0.22] [13.0,red,2.5,-,0.23] [12.8,red,2.1,-,0.08] [12.3,red,1.8,-,0.01] [11.9,red,1.5,-,-0.01] [11.4,red,1.1,-,-0.04] [10.8,red,0.8,-,-0.03] [10.3,red,0.5,-,-0.01] [9.8,red,0.2,-,-0.04] [9.3,red,-0.1,-,-0.05]
+  red_light  STRAIGHT [4.1,red,0.9,-,0.09] [4.0,red,0.8,-,0.09] [4.0,red,0.7,-,0.08] [3.9,red,0.6,-,0.08] [3.9,red,0.5,-,0.09] [3.8,red,0.4,-,0.11] [3.9,red,0.2,-,0.12] [3.9,red,0.1,-,0.13] [4.0,red,0.1,-,0.14] [4.1,red,-0.1,-,0.15]
+  collision  LEFT     hit=walker:walker.pedestrian.0006 side=front impulse=0 other=0km/h [13.7,none,None,J,-0.01] [13.1,none,None,J,-0.01] [12.5,none,None,J,0.01] [12.0,none,None,J,0.03] [11.6,none,None,J,0.04] [11.2,none,None,J,0.01] [10.6,none,None,J,-0.03] [10.1,none,None,J,-0.02] [9.7,none,None,J,-0.02] [9.2,none,None,J,-0.02]
+  off_road   RIGHT    [15.6,none,None,J,0.24] [15.6,none,None,J,0.23] [15.6,none,None,J,0.24] [15.6,none,None,J,0.24] [15.6,none,None,J,0.23] [15.6,none,None,J,0.23] [15.7,none,None,J,0.23] [15.6,none,None,J,0.23] [15.6,none,None,J,0.24] [15.7,none,None,-,0.27]
+  red_light  STRAIGHT [12.7,red,2.5,-,0.07] [12.2,red,2.1,-,0.01] [11.7,red,1.8,-,-0.0] [11.2,red,1.5,-,0.01] [10.8,red,1.2,-,-0.01] [10.3,red,0.9,-,0.0] [9.8,red,0.5,-,0.02] [9.4,red,0.2,-,0.04] [9.1,red,0.1,-,0.03] [8.7,red,-0.2,-,0.03]
+  off_road   RIGHT    [15.4,none,None,J,0.25] [15.5,none,None,J,0.27] [15.5,none,None,J,0.26] [15.6,none,None,J,0.27] [15.7,none,None,J,0.27] [15.7,none,None,J,0.27] [15.9,none,None,J,0.27] [16.0,none,None,J,0.27] [16.2,none,None,J,0.28] [16.1,none,None,-,0.28]
+  off_road   RIGHT    [14.8,none,None,J,0.23] [14.7,none,None,J,0.24] [14.7,none,None,J,0.24] [14.8,none,None,J,0.25] [14.9,none,None,J,0.25] [14.9,none,None,J,0.25] [15.0,none,None,J,0.26] [15.1,none,None,J,0.26] [15.2,none,None,J,0.27] [15.3,none,None,-,0.26]
+  red_light  STRAIGHT [3.5,red,0.8,-,0.09] [3.5,red,0.7,-,0.08] [3.4,red,0.6,-,0.09] [3.4,red,0.5,-,0.1] [3.4,red,0.4,-,0.11] [3.5,red,0.4,-,0.13] [3.6,red,0.2,-,0.14] [3.7,red,0.2,-,0.15] [3.9,red,0.1,-,0.16] [4.0,red,-0.1,-,0.16]
+  off_road   LEFT     [40.2,none,None,J,0.76] [41.5,none,None,J,0.76] [42.9,none,None,J,0.77] [44.1,none,None,J,0.77] [45.3,none,None,J,0.78] [46.4,none,None,J,0.78] [47.5,none,None,J,0.79] [48.4,none,None,J,0.8] [49.1,none,None,J,0.8] [49.3,none,None,-,0.8]
+  off_road   RIGHT    [14.2,none,None,J,0.24] [14.2,none,None,J,0.24] [14.2,none,None,J,0.24] [14.3,none,None,J,0.25] [14.4,none,None,J,0.25] [14.4,none,None,J,0.25] [14.6,none,None,J,0.26] [14.7,none,None,J,0.26] [14.8,none,None,J,0.26] [14.8,none,None,-,0.25]
+  red_light  STRAIGHT [12.6,red,2.8,-,0.23] [12.7,red,2.4,-,0.24] [12.5,red,2.1,-,0.09] [12.0,red,1.7,-,0.02] [11.7,red,1.4,-,-0.0] [11.2,red,1.1,-,-0.03] [10.7,red,0.8,-,-0.03] [10.2,red,0.4,-,-0.01] [9.7,red,0.2,-,-0.04] [9.2,red,-0.1,-,-0.04]
+
+collisions (2): by what {'walker': 2} | by side {'front': 2} | by what+side {'walker-front': 2}
+  types hit: {'walker.pedestrian.0046': 1, 'walker.pedestrian.0006': 1}
+
+1 row(s) appended to ../results/traffic_lstm/eval_traffic_lstm.csv
+30 row(s) appended to ../results/traffic_lstm/eval_traffic_lstm_episodes.csv

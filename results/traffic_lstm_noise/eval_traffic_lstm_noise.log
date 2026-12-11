@@ -1,0 +1,123 @@
+run_with_noise: evaluate.py with OBS_NOISE=True
+observation noise: ON, imperfect traffic: off
+model ../results/traffic_lstm_noise/traffic_lstm_noise_0k-500k.pt (trained 500000 steps, obs_dim=79, LSTM)
+
+=== Town10HD_Opt: 30 episodes
+[fail] stop_sign step=132 speed=5.6km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=1.44m nearest_route_key=(12, 1) progress=26/298m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode   1: stop_sign     26/ 298 m   13.2 s   7.1 km/h
+[fail] stop_sign step=634 speed=9.7km/h vehicle=(9, 1) junction=False expected=[(9, 1), (152, 1), (179, 1)] route_dist=0.26m nearest_route_key=(9, 1) progress=217/278m maneuver=RIGHT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode   2: stop_sign    217/ 278 m   63.4 s  12.4 km/h
+[fail] red_light step=131 speed=5.2km/h vehicle=(22, 1) junction=False expected=[(22, 1), (33, 1), (41, 1)] route_dist=1.68m nearest_route_key=(22, 1) progress=16/309m maneuver=RIGHT maneuver_dist=0m control=red@-0.1m state_for=14.9s red_seen=13.0s red_seen_from=15.8m
+episode   3: red_light     16/ 309 m   13.1 s   4.3 km/h
+[fail] off_road step=152 speed=10.6km/h vehicle=None junction=None expected=[(24, 1), (22, -1), (16, 1)] route_dist=3.06m nearest_route_key=(24, 1) progress=43/277m maneuver=LEFT maneuver_dist=0m control=none
+episode   4: off_road      43/ 277 m   15.2 s   9.5 km/h
+[fail] off_road step=406 speed=8.0km/h vehicle=None junction=None expected=[(780, 1), (787, 1), (5, 1)] route_dist=1.90m nearest_route_key=(787, 1) progress=84/488m maneuver=LEFT maneuver_dist=0m control=none
+episode   5: off_road      84/ 488 m   40.6 s   8.1 km/h
+episode   6: goal         304/ 308 m   37.3 s  29.2 km/h
+[fail] collision step=345 speed=2.1km/h vehicle=(4, -1) junction=False expected=[(4, -1), (476, -1), (515, -1)] route_dist=4.10m nearest_route_key=(4, -1) progress=238/428m maneuver=STRAIGHT maneuver_dist=12m control=red@11.7m state_for=10.0s hit=vehicle:vehicle.mercedes.sprinter side=front impulse=9447 other_speed=0km/h
+episode   7: collision    238/ 428 m   34.5 s  25.1 km/h  hit vehicle (front)
+[fail] red_light step=149 speed=10.5km/h vehicle=(3, 1) junction=False expected=[(3, 1), (565, 1), (655, 1)] route_dist=1.10m nearest_route_key=(3, 1) progress=124/376m maneuver=RIGHT maneuver_dist=0m control=red@-0.1m state_for=5.8s red_seen=5.8s red_seen_from=46.4m
+episode   8: red_light    124/ 376 m   14.9 s  30.3 km/h
+[fail] red_light step=69 speed=13.3km/h vehicle=(6, 1) junction=False expected=[(6, 1), (735, 1), (5, 1)] route_dist=1.36m nearest_route_key=(6, 1) progress=21/95m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.2m state_for=7.3s red_seen=6.8s red_seen_from=21.0m
+episode   9: red_light     22/  94 m    6.9 s  11.1 km/h
+[fail] red_light step=93 speed=6.0km/h vehicle=(20, 1) junction=False expected=[(20, 1), (254, 1), (19, 1)] route_dist=1.49m nearest_route_key=(20, 1) progress=47/169m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=3.4s red_seen=3.4s red_seen_from=14.4m
+episode  10: red_light     47/ 169 m    9.3 s  18.1 km/h
+[fail] off_road step=417 speed=13.0km/h vehicle=None junction=None expected=[(780, 1), (787, 1), (5, 1)] route_dist=1.87m nearest_route_key=(787, 1) progress=110/400m maneuver=LEFT maneuver_dist=0m control=none
+episode  11: off_road     110/ 400 m   41.7 s   9.8 km/h
+[fail] collision step=161 speed=0.1km/h vehicle=(0, 1) junction=False expected=[(0, 1), (3, 1), (565, 1)] route_dist=1.83m nearest_route_key=(0, 1) progress=118/226m maneuver=STRAIGHT maneuver_dist=6m control=red@6.3m state_for=7.0s hit=vehicle:vehicle.bmw.grandtourer side=front impulse=1203 other_speed=0km/h
+episode  12: collision    118/ 226 m   16.1 s  26.9 km/h  hit vehicle (front)
+[fail] stop_sign step=357 speed=3.2km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=1.47m nearest_route_key=(12, 1) progress=213/399m maneuver=LEFT maneuver_dist=0m control=stop@-0.0m stopped_here=False
+episode  13: stop_sign    213/ 399 m   35.7 s  21.7 km/h
+[fail] collision step=120 speed=1.3km/h vehicle=(934, -1) junction=True expected=[(934, -1), (14, -1), (344, -1)] route_dist=1.11m nearest_route_key=(934, -1) progress=55/208m maneuver=STRAIGHT maneuver_dist=0m control=red@10.4m state_for=27.6s hit=vehicle:vehicle.mercedes.sprinter side=front impulse=5037 other_speed=0km/h
+episode  14: collision     56/ 208 m   12.0 s  17.0 km/h  hit vehicle (front)
+episode  15: goal         129/ 133 m   17.4 s  26.1 km/h
+[fail] collision step=238 speed=12.4km/h vehicle=(5, -1) junction=False expected=[(5, -1), (763, -1), (18, -1)] route_dist=1.35m nearest_route_key=(5, -1) progress=139/451m maneuver=RIGHT maneuver_dist=0m control=green@-0.2m state_for=3.1s hit=vehicle:vehicle.bmw.grandtourer side=front impulse=10 other_speed=14km/h
+episode  16: collision    139/ 451 m   23.8 s  21.3 km/h  hit vehicle (front)
+[fail] red_light step=159 speed=12.6km/h vehicle=(20, 1) junction=False expected=[(20, 1), (338, 1), (254, 1)] route_dist=0.87m nearest_route_key=(20, 1) progress=107/370m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=10.0s red_seen=6.6s red_seen_from=50.4m
+episode  17: red_light    107/ 370 m   15.9 s  24.3 km/h
+[fail] red_light step=302 speed=5.7km/h vehicle=(14, -1) junction=False expected=[(14, -1), (344, -1), (467, -1)] route_dist=1.25m nearest_route_key=(14, -1) progress=176/335m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=9.5s red_seen=6.5s red_seen_from=37.4m
+episode  18: red_light    176/ 335 m   30.2 s  21.1 km/h
+[fail] red_light step=246 speed=2.8km/h vehicle=(18, 1) junction=False expected=[(18, 1), (823, 1), (832, 1)] route_dist=0.50m nearest_route_key=(18, 1) progress=74/160m maneuver=RIGHT maneuver_dist=0m control=red@-0.1m state_for=15.5s red_seen=15.3s red_seen_from=43.0m
+episode  19: red_light     74/ 160 m   24.6 s  11.0 km/h
+[fail] collision step=292 speed=35.4km/h vehicle=(1, -1) junction=False expected=[(1, -1), (675, -1), (2, -1)] route_dist=1.17m nearest_route_key=(1, -1) progress=297/429m maneuver=STRAIGHT maneuver_dist=21m control=none hit=vehicle:vehicle.audi.a2 side=front impulse=2670 other_speed=29km/h
+episode  20: collision    297/ 429 m   29.2 s  36.5 km/h  hit vehicle (front)
+[fail] red_light step=119 speed=5.2km/h vehicle=(4, -1) junction=False expected=[(4, -1), (476, -1), (13, -1)] route_dist=3.48m nearest_route_key=(4, -1) progress=80/437m maneuver=RIGHT maneuver_dist=0m control=red@-0.0m state_for=17.1s red_seen=7.0s red_seen_from=48.9m
+episode  21: red_light     80/ 437 m   11.9 s  24.0 km/h
+[fail] stop_sign step=102 speed=9.0km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (11, 1)] route_dist=0.49m nearest_route_key=(12, 1) progress=52/387m maneuver=STRAIGHT maneuver_dist=0m control=stop@-0.2m stopped_here=False
+episode  22: stop_sign     52/ 388 m   10.2 s  18.4 km/h
+episode  23: goal         227/ 231 m   38.9 s  21.1 km/h
+episode  24: goal         377/ 382 m   44.9 s  30.4 km/h
+[fail] stop_sign step=368 speed=3.1km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=1.46m nearest_route_key=(12, 1) progress=213/351m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode  25: stop_sign    213/ 351 m   36.8 s  21.0 km/h
+episode  26: goal          59/  64 m    7.2 s  30.3 km/h
+[fail] red_light step=341 speed=7.6km/h vehicle=(21, -1) junction=False expected=[(21, -1), (579, -1), (2, 1)] route_dist=1.72m nearest_route_key=(21, -1) progress=183/345m maneuver=RIGHT maneuver_dist=0m control=red@-0.1m state_for=4.3s red_seen=4.3s red_seen_from=24.2m
+episode  27: red_light    183/ 345 m   34.1 s  19.5 km/h
+episode  28: goal         148/ 152 m   24.9 s  21.9 km/h
+[fail] off_road step=325 speed=8.5km/h vehicle=None junction=None expected=[(105, 1), (6, 1)] route_dist=3.07m nearest_route_key=(105, 1) progress=30/99m maneuver=LEFT maneuver_dist=0m control=none
+episode  29: off_road      30/  99 m   32.5 s   3.4 km/h
+[fail] red_light step=133 speed=7.1km/h vehicle=(14, -1) junction=False expected=[(14, -1), (256, -1), (467, -1)] route_dist=1.90m nearest_route_key=(14, -1) progress=64/330m maneuver=STRAIGHT maneuver_dist=0m control=red@-0.1m state_for=25.7s red_seen=6.4s red_seen_from=31.0m
+episode  30: red_light     64/ 330 m   13.3 s  17.2 km/h
+
+30 episodes, deterministic policy, model ../results/traffic_lstm_noise/traffic_lstm_noise_0k-500k.pt in Town10HD_Opt
+endings: red_light 10 (33%), goal 6 (20%), stop_sign 5 (17%), collision 5 (17%), off_road 4 (13%)
+  LEFT     passed 0/7  0%
+  RIGHT    passed 20/27  74%
+  STRAIGHT passed 14/22  64%
+
+route done (mean): 0.476   km driven: 4.0
+driving: mean speed 19.2 km/h, episode 24.99 s, time to goal 28.43 s, return 126.47, distance from the lane center 0.588 m
+rules: red-light stops 0.5/episode at 4.5 m from the line, stop bonuses 0.27/episode, go bonuses 0.33/episode, illegal line crossings 9.06/km
+comfort: |steering change| 0.0237 per step, jerk 2.35 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=none   steps   147  mean   9.0  p90  10.1  max  15.7
+  RIGHT    next=green  steps     8  mean   0.0  p90   0.0  max   0.0
+  RIGHT    next=none   steps   519  mean  23.1  p90  27.9  max  34.4
+  RIGHT    next=red    steps   249  mean  17.6  p90  20.9  max  24.5
+  RIGHT    next=stop   steps    37  mean  22.8  p90  27.1  max  28.8
+  STRAIGHT next=green  steps    75  mean  23.9  p90  35.4  max  36.0
+  STRAIGHT next=none   steps   461  mean  27.4  p90  36.3  max  38.7
+  STRAIGHT next=red    steps   334  mean  11.9  p90  28.9  max  35.1
+  STRAIGHT next=yellow steps    20  mean  34.8  p90  35.3  max  35.3
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  939 RIGHT steps  133  mean  19.2  p90  21.8
+  connector  472 RIGHT steps  126  mean  22.2  p90  26.2
+  connector  476 RIGHT steps  107  mean  23.8  p90  27.3
+  connector   89 LEFT  steps   64  mean   8.5  p90   9.6
+  connector  286 RIGHT steps   54  mean  18.0  p90  20.9
+  connector  344 RIGHT steps   50  mean  23.1  p90  26.4
+  connector  712 RIGHT steps   48  mean  21.7  p90  23.4
+  connector  900 RIGHT steps   46  mean  27.7  p90  30.1
+
+failures (24): last 2 s as (speed, next control, its distance, in junction, pedal)
+  stop_sign  LEFT     [4.9,stop,1.2,-,0.15] [5.0,stop,1.0,-,0.15] [5.1,stop,0.9,-,0.15] [5.2,stop,0.7,-,0.15] [5.3,stop,0.6,-,0.15] [5.4,stop,0.5,-,0.15] [5.5,stop,0.3,-,0.15] [5.5,stop,0.2,-,0.14] [5.6,stop,0.0,-,0.13] [5.6,stop,-0.1,-,0.13]
+  stop_sign  RIGHT    [13.2,stop,2.7,-,0.03] [12.7,stop,2.4,-,0.03] [12.3,stop,2.0,-,0.03] [11.8,stop,1.7,-,0.04] [11.4,stop,1.4,-,0.04] [11.0,stop,1.1,-,0.04] [10.6,stop,0.8,-,0.05] [10.3,stop,0.5,-,0.06] [10.0,stop,0.2,-,0.07] [9.7,stop,-0.1,-,0.08]
+  red_light  RIGHT    [3.1,red,0.9,-,0.18] [3.3,red,0.8,-,0.18] [3.5,red,0.7,-,0.19] [3.7,red,0.6,-,0.19] [4.0,red,0.5,-,0.19] [4.2,red,0.4,-,0.2] [4.5,red,0.3,-,0.2] [4.8,red,0.2,-,0.21] [5.0,red,0.0,-,0.19] [5.2,red,-0.1,-,0.18]
+  off_road   LEFT     [9.4,none,None,J,0.2] [9.5,none,None,J,0.2] [9.6,none,None,J,0.2] [9.7,none,None,J,0.21] [9.8,none,None,J,0.21] [10.0,none,None,J,0.21] [10.1,none,None,J,0.23] [10.3,none,None,J,0.24] [10.4,none,None,J,0.25] [10.6,none,None,-,0.25]
+  off_road   LEFT     [7.5,none,None,J,0.17] [7.6,none,None,J,0.17] [7.6,none,None,J,0.17] [7.7,none,None,J,0.17] [7.7,none,None,J,0.17] [7.8,none,None,J,0.17] [7.8,none,None,J,0.17] [7.9,none,None,J,0.17] [7.9,none,None,J,0.17] [8.0,none,None,-,0.17]
+  collision  STRAIGHT hit=vehicle:vehicle.mercedes.sprinter side=front impulse=9447 other=0km/h [20.5,red,16.0,-,0.06] [19.7,red,15.4,-,0.04] [18.9,red,14.9,-,0.04] [18.1,red,14.4,-,0.04] [17.8,red,13.9,-,0.04] [17.4,red,13.4,-,0.03] [16.8,red,12.9,-,0.03] [16.2,red,12.5,-,0.03] [15.6,red,12.0,-,0.01] [2.1,red,11.7,-,-0.0]
+  red_light  RIGHT    [16.6,red,3.2,-,-0.09] [15.8,red,2.7,-,-0.1] [15.0,red,2.3,-,-0.1] [14.2,red,1.9,-,-0.11] [13.5,red,1.5,-,-0.1] [12.8,red,1.1,-,-0.09] [12.2,red,0.8,-,-0.08] [11.6,red,0.5,-,-0.06] [11.0,red,0.2,-,-0.05] [10.5,red,-0.1,-,-0.04]
+  red_light  STRAIGHT [13.8,red,3.4,-,0.19] [13.7,red,3.0,-,0.19] [13.7,red,2.6,-,0.19] [13.6,red,2.2,-,0.19] [13.6,red,1.8,-,0.19] [13.5,red,1.5,-,0.19] [13.5,red,1.1,-,0.19] [13.4,red,0.5,-,0.19] [13.4,red,0.2,-,0.19] [13.3,red,-0.2,-,0.18]
+  red_light  STRAIGHT [9.8,red,1.9,-,-0.08] [9.3,red,1.6,-,-0.07] [8.7,red,1.4,-,-0.07] [8.2,red,1.2,-,-0.06] [7.8,red,0.9,-,-0.06] [7.3,red,0.7,-,-0.05] [6.9,red,0.5,-,-0.04] [6.5,red,0.2,-,0.02] [6.2,red,0.1,-,0.09] [6.0,red,-0.1,-,0.07]
+  off_road   LEFT     [15.7,none,None,J,0.09] [15.2,none,None,J,0.11] [14.9,none,None,J,0.12] [14.1,none,None,J,0.13] [13.9,none,None,J,0.14] [13.7,none,None,J,0.15] [13.5,none,None,J,0.15] [13.3,none,None,J,0.15] [13.2,none,None,J,0.15] [13.0,none,None,-,0.16]
+  collision  STRAIGHT hit=vehicle:vehicle.bmw.grandtourer side=front impulse=1203 other=0km/h [12.2,red,8.6,-,0.0] [11.6,red,8.3,-,0.02] [11.2,red,8.0,-,0.01] [10.7,red,7.7,-,0.02] [10.3,red,7.4,-,0.02] [9.8,red,7.1,-,-0.01] [9.3,red,6.8,-,-0.02] [8.9,red,6.6,-,-0.03] [8.4,red,6.4,-,-0.04] [0.0,red,6.3,-,-0.04]
+  stop_sign  LEFT     [4.1,stop,0.9,-,0.07] [4.0,stop,0.8,-,0.07] [3.9,stop,0.6,-,0.07] [3.8,stop,0.5,-,0.07] [3.7,stop,0.4,-,0.07] [3.6,stop,0.3,-,0.06] [3.5,stop,0.2,-,0.06] [3.4,stop,0.2,-,0.06] [3.3,stop,0.1,-,0.06] [3.2,stop,-0.0,-,0.06]
+  collision  STRAIGHT hit=vehicle:vehicle.mercedes.sprinter side=front impulse=5037 other=0km/h [11.7,red,12.8,J,0.03] [11.3,red,12.5,J,0.02] [10.8,red,12.2,J,0.01] [10.4,red,11.9,J,0.0] [9.9,red,11.6,J,-0.0] [9.4,red,11.3,J,-0.01] [9.0,red,11.1,J,-0.01] [8.5,red,10.8,J,-0.01] [8.1,red,10.6,J,-0.0] [1.3,red,10.4,J,-0.03]
+  collision  RIGHT    hit=vehicle:vehicle.bmw.grandtourer side=front impulse=10 other=14km/h [9.2,green,2.3,-,0.3] [9.5,green,2.0,-,0.3] [9.8,green,1.8,-,0.29] [10.2,green,1.5,-,0.31] [10.6,green,1.2,-,0.31] [11.0,green,1.0,-,0.32] [11.4,green,0.7,-,0.33] [11.8,green,0.3,-,0.33] [12.2,green,0.1,-,0.33] [12.4,green,-0.2,-,0.34]
+  red_light  STRAIGHT [18.0,red,3.7,-,0.05] [17.7,red,3.3,-,0.03] [17.1,red,2.8,-,0.01] [16.5,red,2.3,-,-0.01] [15.8,red,1.9,-,-0.01] [15.1,red,1.4,-,-0.01] [14.4,red,1.0,-,-0.02] [13.8,red,0.5,-,-0.01] [13.2,red,0.2,-,-0.0] [12.6,red,-0.1,-,-0.0]
+  red_light  STRAIGHT [10.5,red,2.0,-,-0.06] [9.9,red,1.8,-,-0.06] [9.4,red,1.5,-,-0.06] [8.9,red,1.2,-,-0.06] [8.4,red,1.0,-,-0.05] [7.9,red,0.8,-,-0.04] [7.5,red,0.5,-,-0.04] [7.1,red,0.4,-,-0.04] [6.6,red,0.1,-,-0.04] [5.7,red,-0.1,-,-0.04]
+  red_light  RIGHT    [2.9,red,0.7,-,0.09] [3.0,red,0.6,-,0.09] [2.9,red,0.5,-,0.09] [2.9,red,0.5,-,0.09] [2.8,red,0.4,-,0.09] [2.8,red,0.3,-,0.08] [2.8,red,0.2,-,0.08] [2.8,red,0.1,-,0.08] [2.8,red,0.1,-,0.08] [2.8,red,-0.1,-,0.08]
+  collision  STRAIGHT hit=vehicle:vehicle.audi.a2 side=front impulse=2670 other=29km/h [42.8,none,None,-,0.43] [42.6,none,None,-,0.43] [42.5,none,None,-,0.43] [42.3,none,None,-,0.42] [42.1,none,None,-,0.39] [41.9,none,None,-,0.37] [41.3,none,None,-,0.39] [41.0,none,None,-,0.39] [40.3,none,None,-,0.38] [35.4,none,None,-,0.37]
+  red_light  RIGHT    [8.6,red,1.6,-,-0.04] [8.2,red,1.4,-,-0.03] [7.7,red,1.2,-,-0.02] [7.3,red,1.0,-,-0.01] [6.9,red,0.8,-,-0.01] [6.5,red,0.6,-,0.0] [6.2,red,0.4,-,0.01] [5.8,red,0.3,-,0.02] [5.5,red,0.1,-,0.03] [5.2,red,-0.0,-,0.03]
+  stop_sign  STRAIGHT [12.9,stop,2.4,-,0.01] [12.4,stop,2.1,-,0.01] [11.9,stop,1.8,-,0.01] [11.4,stop,1.4,-,0.02] [10.9,stop,1.1,-,0.02] [10.5,stop,0.8,-,0.03] [10.1,stop,0.6,-,0.03] [9.7,stop,0.3,-,0.03] [9.3,stop,0.0,-,0.03] [9.0,stop,-0.2,-,0.04]
+  stop_sign  LEFT     [3.9,stop,0.8,-,0.07] [3.8,stop,0.7,-,0.07] [3.7,stop,0.6,-,0.07] [3.6,stop,0.5,-,0.07] [3.5,stop,0.4,-,0.07] [3.4,stop,0.3,-,0.06] [3.3,stop,0.2,-,0.06] [3.3,stop,0.1,-,0.06] [3.2,stop,0.0,-,0.06] [3.1,stop,-0.1,-,0.06]
+  red_light  RIGHT    [10.7,red,2.1,-,-0.04] [10.2,red,1.8,-,-0.03] [9.7,red,1.5,-,-0.02] [9.2,red,1.3,-,-0.02] [8.8,red,1.0,-,-0.01] [8.3,red,0.7,-,0.0] [8.0,red,0.5,-,0.05] [7.7,red,0.2,-,0.11] [7.6,red,0.1,-,0.16] [7.6,red,-0.1,-,0.15]
+  off_road   LEFT     [8.6,none,None,J,0.15] [8.5,none,None,J,0.14] [8.5,none,None,J,0.14] [8.5,none,None,J,0.14] [8.5,none,None,J,0.15] [8.5,none,None,J,0.15] [8.5,none,None,J,0.15] [8.5,none,None,J,0.15] [8.5,none,None,J,0.15] [8.5,none,None,-,0.15]
+  red_light  STRAIGHT [11.4,red,3.1,-,-0.06] [10.9,red,2.8,-,-0.05] [10.3,red,2.6,-,-0.04] [9.8,red,2.3,-,-0.03] [9.3,red,2.0,-,-0.03] [8.8,red,1.8,-,-0.02] [8.4,red,1.6,-,-0.02] [8.0,red,1.3,-,-0.01] [7.5,red,0.1,-,-0.01] [7.1,red,-0.1,-,-0.0]
+
+collisions (5): by what {'vehicle': 5} | by side {'front': 5} | by what+side {'vehicle-front': 5}
+  types hit: {'vehicle.mercedes.sprinter': 2, 'vehicle.bmw.grandtourer': 2, 'vehicle.audi.a2': 1}
+
+1 row(s) appended to ../results/traffic_lstm_noise/eval_traffic_lstm_noise.csv
+30 row(s) appended to ../results/traffic_lstm_noise/eval_traffic_lstm_noise_episodes.csv

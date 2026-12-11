@@ -225,7 +225,10 @@ backup/
 checkpoints/
 test_frame.png
 slurm_*.out
+old_versions/
+carla/logs/
 
-# Training logs of the published v17 models (*.log is ignored everywhere else)
-!logs/
-!logs/*.log
+# Training logs of the finished runs in results/ (*.log is ignored everywhere else)
+!results/*/*.log
+# evaluate.py --video output (large; pick single videos to add by hand)
+results/*/videos/

@@ -1,0 +1,90 @@
+run_with_noise: evaluate.py with OBS_NOISE=True
+observation noise: ON, imperfect traffic: off
+model ../results/only_rule_mlp_noise/only_rule_mlp_noise_0k-500k.pt (trained 500000 steps, obs_dim=79)
+
+=== Town10HD_Opt: 30 episodes
+[fail] stop_sign step=69 speed=15.4km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.42m nearest_route_key=(12, 1) progress=26/298m maneuver=LEFT maneuver_dist=0m control=stop@-0.3m stopped_here=False
+episode   1: stop_sign     26/ 298 m    6.9 s  13.6 km/h
+[fail] stop_sign step=169 speed=15.5km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.40m nearest_route_key=(12, 1) progress=108/183m maneuver=LEFT maneuver_dist=0m control=stop@-0.3m stopped_here=False
+episode   2: stop_sign    108/ 184 m   16.9 s  22.9 km/h
+episode   3: goal         304/ 309 m   76.4 s  14.3 km/h
+episode   4: goal         241/ 246 m   40.6 s  21.3 km/h
+episode   5: goal         483/ 488 m   82.5 s  21.1 km/h
+episode   6: goal         305/ 308 m   40.4 s  26.9 km/h
+[fail] stuck step=137 speed=1.6km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (11, 1)] route_dist=0.83m nearest_route_key=(150, 1) progress=11/428m maneuver=STRAIGHT maneuver_dist=0m control=stop@-1.8m stopped_here=True front=none
+episode   7: stuck         11/ 428 m   13.7 s   3.2 km/h
+episode   8: goal         371/ 376 m   71.9 s  18.6 km/h
+episode   9: goal          92/  94 m   19.8 s  16.7 km/h
+episode  10: goal         164/ 169 m   39.8 s  14.8 km/h
+episode  11: goal         396/ 400 m   68.2 s  20.9 km/h
+episode  12: goal         222/ 226 m   44.4 s  18.0 km/h
+[fail] stop_sign step=317 speed=14.9km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (172, 1)] route_dist=0.46m nearest_route_key=(12, 1) progress=213/399m maneuver=LEFT maneuver_dist=0m control=stop@-0.1m stopped_here=False
+episode  13: stop_sign    213/ 399 m   31.7 s  24.2 km/h
+episode  14: goal         288/ 292 m   34.8 s  29.4 km/h
+episode  15: goal         130/ 133 m   13.9 s  32.4 km/h
+episode  16: goal         196/ 200 m   45.9 s  15.2 km/h
+episode  17: goal         366/ 370 m   62.0 s  21.2 km/h
+episode  18: goal         331/ 335 m   64.4 s  18.5 km/h
+episode  19: goal          60/  64 m    9.0 s  23.7 km/h
+episode  20: goal         342/ 346 m   70.7 s  17.3 km/h
+[fail] stop_sign step=123 speed=21.6km/h vehicle=(9, 1) junction=False expected=[(9, 1), (152, 1), (179, 1)] route_dist=0.53m nearest_route_key=(9, 1) progress=84/377m maneuver=RIGHT maneuver_dist=0m control=stop@-0.4m stopped_here=False
+episode  21: stop_sign     84/ 377 m   12.3 s  24.6 km/h
+[fail] stuck step=204 speed=1.2km/h vehicle=(12, 1) junction=False expected=[(12, 1), (150, 1), (11, 1)] route_dist=0.86m nearest_route_key=(12, 1) progress=53/387m maneuver=STRAIGHT maneuver_dist=0m control=stop@-1.2m stopped_here=True front=none
+episode  22: stuck         53/ 388 m   20.4 s   9.3 km/h
+[fail] stop_sign step=92 speed=21.0km/h vehicle=(9, 1) junction=False expected=[(9, 1), (152, 1), (179, 1)] route_dist=0.75m nearest_route_key=(9, 1) progress=62/392m maneuver=RIGHT maneuver_dist=0m control=stop@-0.6m stopped_here=False
+episode  23: stop_sign     62/ 392 m    9.2 s  24.3 km/h
+episode  24: goal         215/ 220 m   43.6 s  17.8 km/h
+episode  25: goal         164/ 168 m   34.7 s  16.7 km/h
+episode  26: goal          59/  64 m    8.1 s  26.7 km/h
+episode  27: goal         493/ 496 m   81.1 s  21.8 km/h
+[fail] stop_sign step=464 speed=17.3km/h vehicle=(11, -1) junction=False expected=[(11, -1), (151, -1), (160, -1)] route_dist=1.91m nearest_route_key=(11, -1) progress=221/291m maneuver=RIGHT maneuver_dist=0m control=stop@-0.6m stopped_here=False
+episode  28: stop_sign    221/ 291 m   46.4 s  17.5 km/h
+episode  29: goal          94/  99 m   32.4 s  10.3 km/h
+episode  30: goal         497/ 502 m   62.7 s  28.4 km/h
+
+30 episodes, deterministic policy, model ../results/only_rule_mlp_noise/only_rule_mlp_noise_0k-500k.pt in Town10HD_Opt
+endings: goal 22 (73%), stop_sign 6 (20%), stuck 2 (7%)
+  LEFT     passed 16/19  84%
+  RIGHT    passed 22/25  88%
+  STRAIGHT passed 30/32  94%
+
+route done (mean): 0.800   km driven: 6.6
+driving: mean speed 19.6 km/h, episode 40.16 s, time to goal 47.6 s, return 377.88, distance from the lane center 0.352 m
+rules: red-light stops 1.37/episode at 4.7 m from the line, stop bonuses 0.8/episode, go bonuses 0.8/episode, illegal line crossings 0.3/km
+comfort: |steering change| 0.0552 per step, jerk 4.88 m/s^3
+
+speed inside junctions (km/h) by maneuver and the next control seen there:
+  LEFT     next=green  steps    45  mean  24.7  p90  38.7  max  44.3
+  LEFT     next=none   steps   722  mean  26.3  p90  31.0  max  42.1
+  LEFT     next=red    steps   180  mean  10.7  p90  25.1  max  38.5
+  LEFT     next=yellow steps     8  mean  34.8  p90  37.2  max  37.2
+  RIGHT    next=green  steps    25  mean  33.6  p90  41.7  max  46.1
+  RIGHT    next=none   steps   442  mean  30.1  p90  37.8  max  44.1
+  RIGHT    next=red    steps   109  mean  22.3  p90  26.6  max  30.1
+  RIGHT    next=stop   steps    98  mean  25.6  p90  32.9  max  35.6
+  RIGHT    next=yellow steps     6  mean  20.9  p90  23.6  max  23.8
+  STRAIGHT next=green  steps   151  mean  35.7  p90  44.2  max  47.7
+  STRAIGHT next=none   steps  1168  mean  26.7  p90  32.3  max  37.9
+  STRAIGHT next=red    steps   123  mean  21.2  p90  26.7  max  37.0
+  STRAIGHT next=yellow steps    44  mean  31.8  p90  35.8  max  36.2
+
+RIGHT/LEFT turns, speed by connector road (most used first):
+  connector  787 LEFT  steps  155  mean  25.4  p90  28.3
+  connector  655 RIGHT steps  118  mean  31.2  p90  39.3
+  connector   24 LEFT  steps   89  mean  27.9  p90  33.8
+  connector  256 LEFT  steps   82  mean   9.1  p90  31.9
+  connector  296 LEFT  steps   73  mean  12.9  p90  27.6
+  connector  823 RIGHT steps   71  mean  32.5  p90  38.6
+
+failures (8): last 2 s as (speed, next control, its distance, in junction, pedal)
+  stop_sign  LEFT     [14.6,stop,3.4,-,0.16] [14.5,stop,3.0,-,0.19] [14.4,stop,2.6,-,0.25] [14.7,stop,2.2,-,0.54] [15.1,stop,1.8,-,0.15] [15.2,stop,1.4,-,0.23] [15.2,stop,1.0,-,0.22] [15.2,stop,0.6,-,0.28] [15.4,stop,0.2,-,0.3] [15.4,stop,-0.3,-,0.1]
+  stop_sign  LEFT     [14.8,stop,3.4,-,0.21] [14.7,stop,3.0,-,0.26] [14.8,stop,2.6,-,0.23] [15.0,stop,2.2,-,0.54] [15.4,stop,1.8,-,0.11] [15.4,stop,1.3,-,0.22] [15.3,stop,0.9,-,0.19] [15.3,stop,0.5,-,0.27] [15.5,stop,0.1,-,0.32] [15.5,stop,-0.3,-,0.13]
+  stuck      STRAIGHT [1.6,stop,-1.3,-,0.09] [1.5,stop,-1.3,-,0.09] [1.8,stop,-1.3,-,0.07] [1.7,stop,-1.5,-,0.06] [1.8,stop,-1.5,-,0.1] [1.7,stop,-1.5,-,0.07] [1.7,stop,-1.6,-,0.12] [1.6,stop,-1.6,-,0.09] [1.8,stop,-1.6,-,0.07] [1.6,stop,-1.8,-,0.07]
+  stop_sign  LEFT     [13.3,stop,3.4,-,0.22] [13.3,stop,3.0,-,0.23] [13.5,stop,2.7,-,0.28] [13.8,stop,2.3,-,0.58] [14.3,stop,1.9,-,0.17] [14.5,stop,1.5,-,0.22] [14.6,stop,1.1,-,0.28] [14.7,stop,0.7,-,0.26] [14.9,stop,0.3,-,0.28] [14.9,stop,-0.1,-,0.13]
+  stop_sign  RIGHT    [32.4,stop,6.4,-,-0.17] [31.8,stop,5.5,-,-0.06] [30.5,stop,4.6,-,-0.31] [29.2,stop,3.8,-,-0.1] [28.0,stop,3.0,-,-0.03] [26.8,stop,2.3,-,0.02] [25.4,stop,1.5,-,-0.36] [24.1,stop,0.8,-,-0.16] [22.7,stop,0.2,-,-0.09] [21.6,stop,-0.4,-,-0.26]
+  stuck      STRAIGHT [0.9,stop,-0.9,-,0.07] [0.9,stop,-0.9,-,0.06] [0.9,stop,-1.0,-,0.07] [0.9,stop,-1.0,-,0.06] [0.9,stop,-1.0,-,0.06] [0.9,stop,-1.0,-,0.08] [0.9,stop,-1.0,-,0.06] [0.9,stop,-1.2,-,0.06] [0.9,stop,-1.2,-,0.05] [1.2,stop,-1.2,-,0.1]
+  stop_sign  RIGHT    [32.1,stop,6.0,-,-0.09] [31.0,stop,5.1,-,-0.32] [29.8,stop,4.3,-,-0.14] [28.5,stop,3.5,-,-0.02] [27.3,stop,2.7,-,-0.02] [26.1,stop,1.9,-,0.03] [24.8,stop,1.2,-,-0.32] [23.3,stop,0.6,-,-0.18] [22.1,stop,0.1,-,-0.05] [21.0,stop,-0.6,-,-0.21]
+  stop_sign  RIGHT    [22.3,stop,4.5,-,0.09] [21.6,stop,3.9,-,0.24] [21.2,stop,3.3,-,0.25] [20.7,stop,2.7,-,0.2] [20.3,stop,2.2,-,0.21] [19.6,stop,1.6,-,-0.2] [18.8,stop,1.0,-,-0.03] [18.0,stop,0.5,-,0.02] [17.8,stop,0.1,-,0.14] [17.3,stop,-0.6,-,-0.09]
+
+1 row(s) appended to ../results/only_rule_mlp_noise/eval_only_rule_mlp_noise.csv
+30 row(s) appended to ../results/only_rule_mlp_noise/eval_only_rule_mlp_noise_episodes.csv
